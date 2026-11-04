@@ -1,0 +1,31 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.env
+.venv
+env/
+venv/
+ENV/
+
+# Databases & local data
+*.db
+*.sqlite3
+data/
+chroma_data/
+uploads/
+
+# Streamlit
+.streamlit/secrets.toml
+
+# Testing & logs
+.pytest_cache/
+*.log
+.coverage
+htmlcov/
+
+# OS files
+.DS_Store
+Thumbs.db
