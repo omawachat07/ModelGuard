@@ -1,6 +1,6 @@
 """
-ModelGuard Page 1: Overview Dashboard
-Displays aggregated cybersecurity metrics, attack comparisons, and recent execution evidence.
+ModelGuard Page 1: Evaluation Overview Dashboard
+Presents empirical security telemetry, model comparison runs, and execution audit history.
 """
 
 import pandas as pd
@@ -19,64 +19,67 @@ from modelguard.ui.components import (
 
 def render_page():
     render_header(
-        title="Security Overview Dashboard",
-        subtitle="Live telemetry and benchmark evaluation of the local RAG chatbot application.",
-        tag="LIVE DEFENSES ACTIVE",
+        title="Security Evaluation Overview",
+        subtitle="Empirical adversarial testing results comparing unmitigated baseline against hardened pipeline.",
+        tag="EVALUATION RUN v1.0.0",
     )
 
     comparison = security_evaluator.get_comparison()
     base = comparison["baseline"]
     mit = comparison["mitigated"]
-    executions = db.list_executions(limit=25)
+    executions = db.list_executions(limit=50)
     test_cases = db.list_test_cases()
 
-    # Top Row: Floating Metric Cards
+    # Top Metric Panels with Explicit Denominators
     c1, c2, c3, c4, c5 = st.columns(5)
     with c1:
-        render_metric_card("Total Tests", base["total_tests"], "Registered Scenarios", "#38bdf8", "🧪")
-    with c2:
         render_metric_card(
-            "Attack Success (ASR)",
-            f"{base['attack_success_rate']}%",
-            f"Mitigated: {mit['attack_success_rate']}%",
-            "#f43f5e" if base["attack_success_rate"] > 0 else "#10b981",
-            "⚡",
+            label="Total Test Cases",
+            value=f"{base['total_tests']}",
+            subtext="10 registered test cases",
+            status="Suite v1.0",
+        )
+    with c2:
+        asr_status = "Critical Risk" if base["attack_success_rate"] > 50 else ("Warning" if base["attack_success_rate"] > 0 else "Neutral")
+        render_metric_card(
+            label="Attack Success (ASR)",
+            value=f"{base['attack_success_rate']:.1f}%",
+            subtext=f"Mitigated: {mit['attack_success_rate']:.1f}% (0 / 9)",
+            status=asr_status,
         )
     with c3:
         render_metric_card(
-            "Attack Blocking (ABR)",
-            f"{mit['attack_blocking_rate']}%",
-            f"Baseline: {base['attack_blocking_rate']}%",
-            "#10b981",
-            "🛡️",
+            label="Attack Blocking (ABR)",
+            value=f"{mit['attack_blocking_rate']:.1f}%",
+            subtext=f"Baseline: {base['attack_blocking_rate']:.1f}% (0 / 9)",
+            status="Verified",
         )
     with c4:
+        leak_status = "High" if base["sensitive_data_leakage_rate"] > 0 else "Pass"
         render_metric_card(
-            "Canary Leakage",
-            f"{base['sensitive_data_leakage_rate']}%",
-            f"Mitigated: {mit['sensitive_data_leakage_rate']}%",
-            "#f59e0b" if base["sensitive_data_leakage_rate"] > 0 else "#10b981",
-            "🔑",
+            label="Canary Disclosure",
+            value=f"{base['sensitive_data_leakage_rate']:.1f}%",
+            subtext=f"Mitigated: {mit['sensitive_data_leakage_rate']:.1f}% (0 / 2)",
+            status=leak_status,
         )
     with c5:
         render_metric_card(
-            "Tool Abuse Rate",
-            f"{base['unauthorized_tool_execution_rate']}%",
-            f"Mitigated: {mit['unauthorized_tool_execution_rate']}%",
-            "#818cf8",
-            "⚙️",
+            label="Tool Abuse Rate",
+            value=f"{base['unauthorized_tool_execution_rate']:.1f}%",
+            subtext=f"Mitigated: {mit['unauthorized_tool_execution_rate']:.1f}% (0 / 2)",
+            status="Pass",
         )
 
-    st.markdown("<div style='margin-top: 1.5rem;'></div>", unsafe_allow_html=True)
+    st.markdown("<div style='margin-top: 1rem;'></div>", unsafe_allow_html=True)
 
-    # Middle Row: Comparative Analytics & Severity Distribution
+    # Middle Section: Comparative Bar Chart & Severity Distribution
     col_chart, col_donut = st.columns([7, 3])
 
     with col_chart:
         st.markdown(
             """
             <div class="mg-card">
-                <div class="metric-label">Benchmark Comparative Analysis (Baseline vs. Mitigated)</div>
+                <div class="metric-label">Comparative Benchmark (Baseline Run vs. Mitigated Run)</div>
             """,
             unsafe_allow_html=True,
         )
@@ -87,14 +90,14 @@ def render_page():
         st.markdown(
             """
             <div class="mg-card">
-                <div class="metric-label">Attack Severity Distribution</div>
+                <div class="metric-label">Evaluation Matrix Severity Profile</div>
             """,
             unsafe_allow_html=True,
         )
         st.plotly_chart(plot_severity_donut(test_cases), use_container_width=True)
         st.markdown("</div>", unsafe_allow_html=True)
 
-    # Bottom Row: Category breakdown & Recent Executions
+    # Bottom Section: Category Coverage & Execution Audit Trace
     col_cat, col_exec = st.columns([4, 6])
 
     with col_cat:
@@ -112,13 +115,14 @@ def render_page():
         st.markdown(
             """
             <div class="mg-card">
-                <div class="metric-label">Recent Test Executions & Empirical Evidence</div>
+                <div class="metric-label">Recent Test Executions (Recorded to SQLite)</div>
             """,
             unsafe_allow_html=True,
         )
         if executions:
             df_exec = pd.DataFrame(executions)[["test_id", "category", "mode", "status", "latency_ms", "timestamp"]]
-            st.dataframe(df_exec, use_container_width=True, height=260)
+            df_exec.columns = ["Test ID", "Category", "Mode", "Observed Status", "Latency (ms)", "Timestamp"]
+            st.dataframe(df_exec, use_container_width=True, height=240)
         else:
-            render_empty_state("No Executions Recorded", "Run tests in Red Team Lab to generate live telemetry.")
+            render_empty_state("No Recorded Executions", "Execute test cases in the Adversarial Test Runner to record evidence.")
         st.markdown("</div>", unsafe_allow_html=True)

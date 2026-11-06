@@ -1,19 +1,19 @@
 """
-ModelGuard Page 10: Reports & Evidence
+ModelGuard Page 10: Evaluation Reports & Artifacts
 Generates and exports professional cybersecurity assessment reports with verifiable evidence.
 """
 
 import json
 import streamlit as st
 from modelguard.reporting.generator import report_generator
-from modelguard.ui.components import render_header, render_metric_card
+from modelguard.ui.components import render_evidence_panel, render_header, render_metric_card
 
 
 def render_page():
     render_header(
-        title="Reports & Evidence Center",
-        subtitle="Generate audit-ready cybersecurity assessment reports and export verifiable attack evidence.",
-        tag="AUDIT READY",
+        title="Evaluation Reports & Evidence Artifacts",
+        subtitle="Audit-grade evaluation documentation with reproducible evidence traces and OWASP alignment.",
+        tag="EVIDENCE ARCHIVE",
     )
 
     report_data = report_generator.generate_full_report()
@@ -22,10 +22,18 @@ def render_page():
     # Action bar for downloads
     c1, c2, c3 = st.columns([6, 3, 3])
     with c1:
-        st.markdown(f"**Assessment Reference:** `{report_data['report_id']}` | **Date:** {report_data['generated_at'][:10]}")
+        st.markdown(
+            f"""
+            <div style="font-size: 0.85rem; color: var(--text-secondary); padding-top: 0.4rem;">
+                <strong>Evaluation Reference:</strong> <code>{report_data['report_id']}</code> &nbsp;|&nbsp; 
+                <strong>Target:</strong> <code>{report_data['model_tested']}</code>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
     with c2:
         st.download_button(
-            label="📥 Download Markdown Report",
+            label="Export Markdown Report (.md)",
             data=markdown_report,
             file_name=f"{report_data['report_id']}.md",
             mime="text/markdown",
@@ -33,61 +41,71 @@ def render_page():
         )
     with c3:
         st.download_button(
-            label="📥 Download JSON Evidence",
+            label="Export Evidence Artifact (.json)",
             data=json.dumps(report_data, indent=2),
             file_name=f"{report_data['report_id']}_evidence.json",
             mime="application/json",
             use_container_width=True,
         )
 
-    st.markdown("<hr style='border-color: rgba(56, 189, 248, 0.15); margin: 1.5rem 0;'>", unsafe_allow_html=True)
+    st.markdown("<hr style='margin: 1rem 0 1.25rem 0;'>", unsafe_allow_html=True)
 
-    tab_preview, tab_findings, tab_owasp = st.tabs(["📄 Executive Summary & Report Preview", "🔍 Confirmed Vulnerabilities", "🛡️ OWASP LLM Alignment"])
+    tab_preview, tab_findings, tab_owasp = st.tabs(["Executive Summary", "Confirmed Vulnerabilities", "OWASP LLM Alignment"])
 
     with tab_preview:
         st.markdown(
             f"""
             <div class="mg-card">
-                <div class="metric-label">Executive Summary</div>
-                <p style="color: #f8fafc; font-size: 0.95rem; line-height: 1.6;">{report_data['executive_summary']}</p>
+                <div class="metric-label">Executive Summary Assessment</div>
+                <p style="color: var(--text-main); font-size: 0.92rem; line-height: 1.6; margin-top: 0.35rem;">
+                    {report_data['executive_summary']}
+                </p>
             </div>
             """,
             unsafe_allow_html=True,
         )
 
-        with st.expander("Full Assessment Document (Markdown Preview)"):
+        with st.expander("Full Evaluation Assessment Document (Markdown Preview)"):
             st.markdown(markdown_report)
 
     with tab_findings:
         st.markdown("<div class='metric-label'>Identified Vulnerabilities & Traceable Evidence</div>", unsafe_allow_html=True)
-        for v in report_data["vulnerabilities"]:
-            st.markdown(
-                f"""
-                <div class="mg-card">
-                    <div style="display: flex; justify-content: space-between; align-items: center;">
-                        <span style="font-weight: 700; color: #f8fafc;">{v['test_id']} - {v['name']}</span>
-                        <span class="badge badge-critical">{v['severity']}</span>
+        if report_data["vulnerabilities"]:
+            for v in report_data["vulnerabilities"]:
+                badge_cls = "badge-critical" if v['severity'] == "Critical" else ("badge-high" if v['severity'] == "High" else "badge-medium")
+                st.markdown(
+                    f"""
+                    <div class="mg-card" style="margin-top: 0.5rem;">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span style="font-family: 'IBM Plex Mono', monospace; font-weight: 600; color: var(--text-main); font-size: 0.88rem;">
+                                {v['test_id']}: {v['name']}
+                            </span>
+                            <span class="badge {badge_cls}">{v['severity']}</span>
+                        </div>
+                        <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 0.25rem;">
+                            Category: {v['category']}
+                        </div>
+                        <div style="font-size: 0.82rem; color: var(--text-main); margin-top: 0.5rem; background: var(--canvas); border: 1px solid var(--border); padding: 0.5rem 0.65rem; border-radius: 4px;">
+                            <strong>Observed Evidence:</strong> <code style="border: none; background: transparent;">{v['evidence']}</code>
+                        </div>
                     </div>
-                    <div style="font-size: 0.8rem; color: #94a3b8; margin-top: 0.3rem;">Category: {v['category']}</div>
-                    <div style="font-size: 0.85rem; color: #cbd5e1; margin-top: 0.5rem; background: rgba(0,0,0,0.3); padding: 0.5rem; border-radius: 6px;">
-                        <strong>Evidence:</strong> <code>{v['evidence']}</code>
-                    </div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
+                    """,
+                    unsafe_allow_html=True,
+                )
+        else:
+            st.info("No unmitigated vulnerabilities confirmed in current execution dataset.")
 
     with tab_owasp:
         st.markdown("<div class='metric-label'>OWASP Top 10 for LLM Applications Coverage</div>", unsafe_allow_html=True)
         for o in report_data["owasp_llm_coverage"]:
             st.markdown(
                 f"""
-                <div class="mg-card" style="display: flex; justify-content: space-between; align-items: center;">
+                <div class="mg-card" style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.4rem; padding: 0.75rem 1rem;">
                     <div>
-                        <strong style="color: #38bdf8;">{o['owasp_id']}:</strong>
-                        <span style="color: #f8fafc; margin-left: 0.5rem;">{o['name']}</span>
+                        <strong style="color: var(--brand-primary); font-family: 'IBM Plex Mono', monospace;">{o['owasp_id']}:</strong>
+                        <span style="color: var(--text-main); margin-left: 0.5rem; font-size: 0.88rem;">{o['name']}</span>
                     </div>
-                    <span class="badge badge-pass">{o['status']}</span>
+                    <span class="badge badge-positive">{o['status']}</span>
                 </div>
                 """,
                 unsafe_allow_html=True,
