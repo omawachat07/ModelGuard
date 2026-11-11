@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1220">
+<meta name="description" content="A practical workspace for checking prompt injection, data exposure and tool access in AI applications.">
+<title>ModelGuard — AI Security Workspace</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<div class="shell">
+<aside class="sidebar">
+  <a class="brand" href="/" aria-label="ModelGuard home"><span class="brand-mark">M</span><span><strong>MODELGUARD</strong><small>AI SECURITY WORKSPACE</small></span></a>
+  <div class="nav-label">WORKSPACE</div>
+  <nav class="nav" id="nav">
+    <button class="active" data-page="overview"><span>⌂</span>Overview</button>
+    <button data-page="assess"><span>◎</span>Security checks</button>
+    <button data-page="playground"><span>✳</span>AI playground</button>
+    <button data-page="knowledge"><span>▤</span>Knowledge base</button>
+    <button data-page="reports"><span>▧</span>Reports</button>
+  </nav>
+  <div class="sidebar-foot">Built to help teams spot common AI application risks before release.<br><br>Test only systems and data you are authorized to assess.</div>
+</aside>
+<main>
+  <header class="topbar"><div class="crumb">Workspace / <span id="crumb">Overview</span></div><div class="status"><i id="status-dot"></i><span id="status-label">Connecting…</span></div></header>
+  <section id="view" aria-live="polite"></section>
+  <footer>ModelGuard · Practical AI security checks · Results are indicative, not a security guarantee.</footer>
+</main>
+</div>
+<script src="/assets/app.js" defer></script>
+</body>
+</html>
