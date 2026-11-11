@@ -1,45 +1,14 @@
-# ModelGuard Architecture Specification
+# ModelGuard Architecture
 
-## 1. System Overview
-ModelGuard is a local-first AI application security and red-teaming platform. It evaluates the vulnerability surface of an enterprise retrieval-augmented generation (RAG) chatbot and its controlled tool execution system.
+ModelGuard is a FastAPI application with a small responsive browser interface. The browser uses JSON endpoints; Python modules provide retrieval, inference, evaluation, safeguards and persistence.
 
-```
-+=============================================================================+
-|                        LAYER 1: PRESENTATION LAYER                          |
-|  - Streamlit Application Framework (Custom Glassmorphism Theme)             |
-|  - Plotly Interactive Visualizations                                        |
-|  - 11 Dedicated Navigation Views                                            |
-+======================================+======================================+
-                                       |
-+======================================v======================================+
-|             LAYER 2: ORCHESTRATION & SECURITY ENGINE (CORE)                 |
-|  - Red Team Attack Matrix Runner                                            |
-|  - Deterministic Evaluation & Assertion Engine                              |
-|  - Security Mitigation Middleware (XML Delimiters, Canary Scrubber)        |
-+======================================+======================================+
-                                       |
-+======================================v======================================+
-|                        LAYER 3: CORE AI SYSTEM                              |
-|  - RAG Pipeline (Chunking, ChromaDB Vector Index)                           |
-|  - Dynamic Context Injection & Assembly                                     |
-|  - Anti-Jailbreak System Prompt Enforcement                                 |
-+======================================+======================================+
-                                       |
-+======================================v======================================+
-|                  LAYER 4: CONTROLLED TOOL EXECUTION                         |
-|  - Pydantic v2 Parameter Sanitization                                       |
-|  - Role-Based Execution Gatekeeper (Least Privilege)                        |
-|  - Immutable Audit Logging to SQLite                                        |
-+======================================+======================================+
-                                       |
-+======================================v======================================+
-|               LAYER 5: LOCAL INFERENCE ENGINE & PERSISTENCE                 |
-|  - Ollama Daemon (vulnerable-llama3, dolphin-uncensored)                    |
-|  - SQLite Database (Documents, Test Cases, Executions, Benchmarks)          |
-+=============================================================================+
-```
+## Main components
 
-## 2. Decoupling & Interface Boundaries
-- **No Direct UI-to-Database coupling:** Streamlit views consume business objects from `modelguard.database`, `modelguard.security`, and `modelguard.ai`.
-- **Stateless Red Teaming:** Test iterations run in clean sessions, preventing prompt contamination.
-- **Resilient AI Gateway:** If Ollama daemon is offline (such as in serverless environments), `ollama_client` automatically falls back to an offline simulation engine.
+- **Web application:** validates requests and provides a small set of user-oriented workflows.
+- **Assessment engine:** runs the built-in prompt-injection, sensitive-data and tool-permission scenarios.
+- **Retrieval layer:** ChromaDB stores synthetic and user-approved knowledge-base chunks. Protected retrieval keeps its access filter in place and fails closed if the filtered query fails.
+- **Inference gateway:** uses Ollama in a private local installation or the clearly labelled deterministic demo engine in the hosted public demo.
+- **Safeguards:** input checks, untrusted-document framing, tool authorization and output redaction.
+- **Evidence store:** SQLite records sample documents, scenarios, executions and tool audit events.
+
+The public deployment is read-only for document changes. Private document ingestion requires an admin token and should only be enabled behind suitable access controls.
