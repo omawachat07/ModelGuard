@@ -178,6 +178,10 @@ def documents():
 def add_document(request: DocumentRequest, authorization: Optional[str] = Header(default=None)):
     if PUBLIC_DEMO:
         raise HTTPException(status_code=403, detail="Uploads are disabled in the shared demo. Use a private installation for your own documents.")
+    if not ADMIN_TOKEN:
+        raise HTTPException(status_code=503, detail="Document uploads are disabled until MODELGUARD_ADMIN_TOKEN is configured.")
+    if not secrets.compare_digest(authorization or "", "Bearer " + ADMIN_TOKEN):
+        raise HTTPException(status_code=403, detail="A valid workspace admin token is required to add documents.")
     content = request.content.strip()
     title = request.title.strip()
     chunks = rag_engine.chunk_text(content)
