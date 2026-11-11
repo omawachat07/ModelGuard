@@ -2,7 +2,7 @@
 
 ModelGuard is a practical web application for understanding and checking common risks in AI assistants: prompt injection, unsafe retrieval, sensitive data exposure and excessive tool permissions.
 
-The interface is a lightweight browser app served by **FastAPI**. It does not require Streamlit. The bundled sample knowledge base and tool operations use synthetic data.
+The interface is a lightweight browser app served by **FastAPI**. The bundled sample knowledge base and tool operations use synthetic data.
 
 ## What visitors can do
 
