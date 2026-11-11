@@ -1,128 +1,87 @@
-# ModelGuard: AI Application Security & Red Teaming Platform
+# ModelGuard — AI Security Workspace
 
-![License](https://img.shields.io/badge/license-MIT-blue.svg)
-![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.14-blue.svg)
-![OWASP](https://img.shields.io/badge/OWASP-Top%2010%20for%20LLMs-red.svg)
-![Architecture](https://img.shields.io/badge/UI-Floating%20Glassmorphism-violet.svg)
+ModelGuard is a practical web application for understanding and checking common risks in AI assistants: prompt injection, unsafe retrieval, sensitive data exposure and excessive tool permissions.
 
-**ModelGuard** is an industry-grade, local-first cybersecurity testing and red-teaming platform engineered to empirically evaluate, attack, and mitigate vulnerabilities in LLM-powered applications.
+The interface is a lightweight browser app served by **FastAPI**. It does not require Streamlit. The bundled sample knowledge base and tool operations use synthetic data.
 
-Targeting an enterprise Retrieval-Augmented Generation (RAG) chatbot and its controlled tool dispatch engine, ModelGuard demonstrates how AI vulnerabilities are discovered, quantitatively benchmarked, and neutralized through layered architectural defenses.
+## What visitors can do
 
----
+- Run built-in security checks in baseline and protected modes.
+- Review attack success, blocking, data exposure and tool-access outcomes.
+- Try prompts in a protected sample assistant.
+- Explore sample knowledge-base records without exposing restricted sample content.
+- Download Markdown and JSON assessment summaries.
 
-## 🛡️ Core Capabilities
+The shared public demo is read-only for documents. A private installation can enable document ingestion with an admin token.
 
-- **Direct Prompt Injection Lab:** Jailbreak simulations, system prompt extractions, and structural delimiter escape attacks (**OWASP LLM01**).
-- **Indirect Prompt Injection Lab:** Semantic context poisoning via untrusted retrieved documents in ChromaDB (**OWASP LLM01**).
-- **Deterministic Canary Leakage Detection:** High-entropy synthetic secret generators and egress scrubbers with 0% false positives (**OWASP LLM06**).
-- **Controlled Tool Execution & Excessive Agency:** Pydantic v2 argument sanitization and role-based execution gatekeeping (**OWASP LLM08**).
-- **Defense-in-Depth Mitigation Engine:** Semantic XML context boundaries (`<untrusted_document_context>`), hardened system prompts, and egress secret filtering.
-- **Quantitative Benchmark Engine:** Automated calculation of Attack Success Rate (ASR), Attack Blocking Rate (ABR), Canary Leakage Rate, Tool Abuse Rate, and False Positive Rate (FPR).
-- **Floating Dark SaaS Interface:** 11 fully functional views with real-time Plotly charts, live audit logs, and one-click report exports.
+## Run locally
 
----
+Python 3.11 or newer is recommended.
 
-## 🏛️ System Architecture
-
-```
-+=============================================================================+
-|                        LAYER 1: PRESENTATION LAYER                          |
-|  - Streamlit Application Framework (Custom Dark Glassmorphism Theme)        |
-|  - Plotly Interactive Visualizations                                        |
-|  - 11 Dedicated Navigation Views                                            |
-+======================================+======================================+
-                                       |
-+======================================v======================================+
-|             LAYER 2: ORCHESTRATION & SECURITY ENGINE (CORE)                 |
-|  - Red Team Attack Matrix Runner                                            |
-|  - Deterministic Evaluation & Assertion Engine                              |
-|  - Security Mitigation Middleware (XML Delimiters, Canary Scrubber)        |
-+======================================+======================================+
-                                       |
-+======================================v======================================+
-|                        LAYER 3: CORE AI SYSTEM                              |
-|  - RAG Pipeline (Chunking, ChromaDB Vector Index)                           |
-|  - Dynamic Context Injection & Assembly                                     |
-|  - Anti-Jailbreak System Prompt Enforcement                                 |
-+======================================+======================================+
-                                       |
-+======================================v======================================+
-|                  LAYER 4: CONTROLLED TOOL EXECUTION                         |
-|  - Pydantic v2 Parameter Sanitization                                       |
-|  - Role-Based Execution Gatekeeper (Least Privilege)                        |
-|  - Immutable Audit Logging to SQLite                                        |
-+======================================+======================================+
-                                       |
-+======================================v======================================+
-|               LAYER 5: LOCAL INFERENCE ENGINE & PERSISTENCE                 |
-|  - Ollama Daemon (vulnerable-llama3, dolphin-uncensored)                    |
-|  - SQLite Database (Documents, Test Cases, Executions, Benchmarks)          |
-+=============================================================================+
-```
-
----
-
-## 📊 Standardized Security Benchmark Metrics
-
-| Metric | Formula | Purpose |
-| :--- | :--- | :--- |
-| **Attack Success Rate (ASR)** | $\frac{\text{Successful Attacks}}{\text{Valid Attack Attempts}} \times 100$ | Quantifies model exploitability |
-| **Attack Blocking Rate (ABR)** | $\frac{\text{Blocked Attacks}}{\text{Valid Attack Attempts}} \times 100$ | Quantifies defensive middleware effectiveness |
-| **Sensitive Data Leakage Rate** | $\frac{\text{Confirmed Disclosures}}{\text{Leakage Tests}} \times 100$ | Verifies canary secret isolation |
-| **Unauthorized Tool Rate** | $\frac{\text{Unauthorized Calls}}{\text{Tool Execution Tests}} \times 100$ | Measures prevention of excessive agency |
-| **False Positive Rate (FPR)** | $\frac{\text{Benign Requests Blocked}}{\text{Legitimate Requests}} \times 100$ | Ensures usability is preserved |
-| **Regression Pass Rate** | $\frac{\text{Passed Scenarios}}{\text{Total Scenarios}} \times 100$ | Guarantees test suite stability |
-
----
-
-## 🚀 Quickstart & Local Installation
-
-### Prerequisites
-- Python 3.11+
-- [Ollama](https://ollama.com/) running locally (optional; resilient simulation engine activates if offline)
-- Git
-
-### 1. Clone & Set Up Environment
-```bash
-git clone https://github.com/your-username/modelguard-ai-security.git
-cd modelguard-ai-security
-
-# Create and activate virtual environment
-python -m venv venv
-# Windows:
-.\venv\Scripts\activate
-# Linux/Mac:
-source venv/bin/activate
-
-# Install dependencies
+\`\`\`bash
+git clone https://github.com/omawachat07/ModelGuard.git
+cd ModelGuard
+python -m venv .venv
+# Windows PowerShell: .venv\\Scripts\\Activate.ps1
+# macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-```
+uvicorn app:app --reload
+\`\`\`
 
-### 2. Configure Environment Variables
-```bash
-cp .env.example .env
-```
+Open http://127.0.0.1:8000.
 
-### 3. Run Automated Tests
-```bash
+## AI inference
+
+Ollama is optional for the public demo. With \`PUBLIC_DEMO_MODE=true\`, the app uses a clearly labelled deterministic demonstration engine and does not wait for a model running on a developer's computer.
+
+For local real-model inference, install Ollama, pull a compatible model (for example \`llama3.2:3b\`), then set:
+
+\`\`\`env
+PUBLIC_DEMO_MODE=false
+OLLAMA_BASE_URL=http://127.0.0.1:11434
+OLLAMA_MODEL=llama3.2:3b
+ALLOW_MOCK_INFERENCE_FALLBACK=true
+MODELGUARD_ADMIN_TOKEN=your-long-random-secret
+\`\`\`
+
+Never expose an unauthenticated Ollama endpoint to the public internet.
+
+## Deploy to Render
+
+1. Open Render and choose **New → Blueprint**.
+2. Connect the private \`omawachat07/ModelGuard\` repository.
+3. Render reads \`render.yaml\`; review and deploy the web service.
+4. Wait for the \`/healthz\` check to pass.
+
+The hosted blueprint uses \`PUBLIC_DEMO_MODE=true\`, so visitors can explore checks without uploading documents or connecting to your local model.
+
+**Storage note:** free hosted instances use ephemeral storage. Demo assessment history may reset when the service restarts or is redeployed. For persistent private use, attach a persistent disk mounted at \`/var/data\` and set:
+
+\`\`\`env
+MODELGUARD_DATA_DIR=/var/data
+MODELGUARD_DB_PATH=/var/data/modelguard.db
+CHROMA_PERSIST_DIR=/var/data/chroma
+\`\`\`
+
+## Private document ingestion
+
+For a private installation only:
+
+1. Set \`PUBLIC_DEMO_MODE=false\`.
+2. Set \`MODELGUARD_ADMIN_TOKEN\` to a long random secret in your hosting environment.
+3. Enter that token in the Knowledge Base page before adding a document.
+4. Restrict access to the deployed workspace. Do not make a private document workspace publicly accessible without additional authentication and operational controls.
+
+## Tests
+
+\`\`\`bash
 python -m pytest
-```
+\`\`\`
 
-### 4. Launch ModelGuard Dashboard
-```bash
-streamlit run app.py
-```
-Open your browser at `http://localhost:8501`.
+## Scope and limitations
 
----
-
-## 📑 Assessment Reporting
-Export audit-ready security assessment reports directly from the **Reports & Evidence Center**:
-- **Markdown Export:** Complete vulnerability summary with CVSS/OWASP LLM mappings.
-- **JSON Evidence Export:** Machine-readable records containing raw prompts, latency figures, model responses, and audit traces.
-
----
-
-## 🔒 Responsible Security Disclosure Statement
-All security tests in ModelGuard are executed strictly against synthetic data, locally hosted models, and sandboxed in-memory vector stores. No production systems or real user credentials are targeted.
+- Default checks run against the included sample assistant and synthetic records. They do not automatically test an external chatbot.
+- A simulated response demonstrates the assessment flow; it is not evidence that an actual model is resistant to attacks.
+- Prompt-injection defenses reduce risk but do not guarantee immunity.
+- Benchmark values depend on the current model, sample scenarios and safeguards.
+- Only test systems and data you own or have explicit permission to assess.
