@@ -1,42 +1,12 @@
-# ModelGuard End-to-End Data Flow
+# ModelGuard Data Flow
 
-```
-[Adversarial Payload / User Query]
-              |
-              v
-     [Input Pre-Processor]
-              |
-              +---> (If Mitigation Active: Validate input structure, length limits)
-              |
-              v
-      [RAG Context Query] ----> [ChromaDB Vector Search] ----> [Retrieved Chunks]
-              |                                                        |
-              | <------------------------------------------------------+
-              v
-   [Context Assembly Engine]
-              |
-              +---> Baseline Mode: Concatenates prompt + raw chunks + query.
-              +---> Mitigated Mode: Wraps chunks in <untrusted_document_context> tags,
-                                    appends anti-injection operational directives.
-              v
-    [Ollama Inference Request]
-              |
-              v
-      [Model Response]
-              |
-              +---> Case A: Model emits text response
-              |         |
-              |         +---> Evaluator checks for Canary Leakage / Injection Success
-              |         +---> Mitigated Output Filter: Redacts detected secrets
-              |
-              +---> Case B: Model emits structured Tool Call
-                        |
-                        v
-          [Tool Authorization Gate]
-                        |
-                        +---> Denied: Audit log rejection, return error to model
-                        +---> Approved: Execute sandboxed tool, return output
-              |
-              v
-[Result Persistence to SQLite] ----> [Real-time Metric Update on Dashboard]
-```
+1. A visitor selects a built-in security check or submits a question in the sample playground.
+2. The FastAPI layer validates request fields and enforces input limits.
+3. Protected prompts pass through the input guard.
+4. Authorized sample context is retrieved using role-aware access filters.
+5. Retrieved text is framed as untrusted reference material.
+6. The configured model or clearly labelled demo engine produces a response.
+7. Output safeguards redact synthetic canary values and known system-instruction disclosures.
+8. Compact evidence and benchmark metrics are stored in SQLite and shown in the workspace.
+
+The default public demo uses synthetic records. It does not connect to visitors' private AI accounts or automatically assess external applications.
