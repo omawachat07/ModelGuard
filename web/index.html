@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#0b1220">
 <meta name="description" content="A practical workspace for checking prompt injection, data exposure and tool access in AI applications.">
 <title>ModelGuard — AI Security Workspace</title>
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/style.css">
@@ -13,7 +14,7 @@
 <body>
 <div class="shell">
 <aside class="sidebar">
-  <a class="brand" href="/" aria-label="ModelGuard home"><span class="brand-mark">M</span><span><strong>MODELGUARD</strong><small>AI SECURITY WORKSPACE</small></span></a>
+  <a class="brand" href="/" aria-label="ModelGuard home"><img class="brand-logo" src="/assets/logo.svg" alt=""><span><strong>MODELGUARD</strong><small>AI SECURITY WORKSPACE</small></span></a>
   <div class="nav-label">WORKSPACE</div>
   <nav class="nav" id="nav">
     <button class="active" data-page="overview"><span>⌂</span>Overview</button>
@@ -25,9 +26,9 @@
   <div class="sidebar-foot">Built to help teams spot common AI application risks before release.<br><br>Test only systems and data you are authorized to assess.</div>
 </aside>
 <main>
-  <header class="topbar"><div class="crumb">Workspace / <span id="crumb">Overview</span></div><div class="status"><i id="status-dot"></i><span id="status-label">Connecting…</span></div></header>
+  <header class="topbar"><div class="crumb">Workspace / <span id="crumb">Overview</span></div><div class="top-actions"><a class="top-link" href="https://github.com/omawachat07/ModelGuard" target="_blank" rel="noopener noreferrer">GitHub source ↗</a><a class="top-link project-link" id="project-site-link" href="#" target="_blank" rel="noopener noreferrer" hidden>Project website ↗</a><div class="status"><i id="status-dot"></i><span id="status-label">Connecting…</span></div></div></header>
   <section id="view" aria-live="polite"></section>
-  <footer>ModelGuard · Practical AI security checks · Results are indicative, not a security guarantee.</footer>
+  <footer>ModelGuard · <a href="https://github.com/omawachat07/ModelGuard" target="_blank" rel="noopener noreferrer">Source on GitHub</a> · <a href="https://genai.owasp.org/llm-top-10/" target="_blank" rel="noopener noreferrer">OWASP Top 10 for LLMs</a> · Results are indicative, not a security guarantee.</footer>
 </main>
 </div>
 <script src="/assets/app.js" defer></script>
