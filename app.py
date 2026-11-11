@@ -70,6 +70,8 @@ def healthz():
 
 @app.get("/api/health")
 def health():
+    if PUBLIC_DEMO:
+        return {"mode": "demo", "label": "Sample demo engine"}
     online = bool(ollama_client.check_health().get("online"))
     return {"mode": "local" if online else "demo", "label": "Local AI connected" if online else "Demo engine active"}
 
