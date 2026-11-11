@@ -1,31 +1,22 @@
-# ModelGuard Deployment Strategy: Local vs. Cloud (Render)
+# Deploy ModelGuard
 
-## 1. Local-First Architecture
-In local development, ModelGuard runs with zero external API dependencies:
-- **Inference:** Local Ollama daemon running at `http://127.0.0.1:11434`.
-- **Vector Index:** Embedded ChromaDB in `data/chroma`.
-- **Database:** SQLite file in `data/modelguard.db`.
-- **Dashboard:** Streamlit running on `http://localhost:8501`.
+## Render public demo
 
-## 2. Hosted Cloud Deployment on Render
-Deploying to cloud platforms like Render introduces infrastructure constraints:
+1. In Render, select **New → Blueprint**.
+2. Connect the private repository \`omawachat07/ModelGuard\`.
+3. Render reads the \`render.yaml\` Blueprint. Review and deploy.
+4. Check that the service health endpoint \`/healthz\` responds with an OK status.
 
-### Constraints & Solutions
-1. **GPU & Memory Constraints:**
-   - Standard free or low-tier Render Web Services provide limited CPU/RAM without dedicated GPUs.
-   - Running an 8-billion parameter local model (like `llama3`) directly on a basic Render instance is computationally unfeasible.
-   - **ModelGuard Solution:** When `OLLAMA_BASE_URL` is unreachable or in cloud deployment, ModelGuard's `OllamaClient` activates its built-in **Resilient Simulation Engine** (`ALLOW_MOCK_INFERENCE_FALLBACK=true`). This allows full interactive demonstration of all 11 dashboard pages, RAG retrieval, tool authorization gates, and metrics calculation without crashing.
-   - **Production Remote Inference Option:** Configure `OLLAMA_BASE_URL` to point to a secured remote Ollama or vLLM instance with an API token.
+The public Blueprint is configured with \`PUBLIC_DEMO_MODE=true\`. This keeps the shared demo read-only for document uploads and uses the sample inference engine. Visitors do not need a local model installed.
 
-2. **Streamlit Configuration on Render:**
-   - Add `render.yaml` or create a Web Service with:
-     - **Build Command:** `pip install -r requirements.txt`
-     - **Start Command:** `streamlit run app.py --server.port $PORT --server.address 0.0.0.0 --server.headless true`
-     - **Environment Variables:**
-       - `PYTHON_VERSION=3.11.8` or `3.12.0`
-       - `ALLOW_MOCK_INFERENCE_FALLBACK=true`
+## Persistence
 
-3. **Security Standards for Public Deployments:**
-   - Never commit `.env` or hardcoded tokens.
-   - Never expose an open or unauthenticated Ollama endpoint to the public internet.
-   - Use HTTPS and reverse proxy authentication before exposing the dashboard externally.
+The free hosted filesystem is ephemeral. Sample execution history can reset after restarts or redeployments. If you need persistent records, attach a persistent disk mounted at \`/var/data\`, then set \`MODELGUARD_DATA_DIR=/var/data\`, \`MODELGUARD_DB_PATH=/var/data/modelguard.db\` and \`CHROMA_PERSIST_DIR=/var/data/chroma\`.
+
+## Real model inference
+
+A hosted service cannot access Ollama running on your personal computer. For real hosted inference, connect a private authenticated inference service and configure \`OLLAMA_BASE_URL\`. Never expose an unauthenticated Ollama service to the internet.
+
+## Private document ingestion
+
+Set \`PUBLIC_DEMO_MODE=false\` and provide a long random \`MODELGUARD_ADMIN_TOKEN\`. Keep the workspace behind authentication or another access-control layer. Do not enable private uploads on an openly accessible public instance.
