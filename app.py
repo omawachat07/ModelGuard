@@ -6,12 +6,13 @@ from __future__ import annotations
 
 import os
 import re
+import secrets
 import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal, Optional
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -28,6 +29,7 @@ from modelguard.security.redteam import redteam_engine
 ROOT = Path(__file__).resolve().parent
 WEB = ROOT / "web"
 PUBLIC_DEMO = os.getenv("PUBLIC_DEMO_MODE", "true").lower() == "true"
+ADMIN_TOKEN = os.getenv("MODELGUARD_ADMIN_TOKEN", "")
 LAST_RUN = 0.0
 
 app = FastAPI(title="ModelGuard", version="2.0.0", docs_url=None, redoc_url=None)
@@ -173,7 +175,7 @@ def documents():
 
 
 @app.post("/api/documents")
-def add_document(request: DocumentRequest):
+def add_document(request: DocumentRequest, authorization: Optional[str] = Header(default=None)):
     if PUBLIC_DEMO:
         raise HTTPException(status_code=403, detail="Uploads are disabled in the shared demo. Use a private installation for your own documents.")
     content = request.content.strip()
