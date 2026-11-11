@@ -1,6 +1,6 @@
 const $=s=>document.querySelector(s);
 const esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-async function api(path,opts){const r=await fetch(path,Object.assign({headers:{"Content-Type":"application/json"}},opts||{}));let d;try{d=await r.json()}catch(e){d={detail:"Unexpected server response"}}if(!r.ok)throw new Error(d.detail||"Request failed");return d}
+async function api(path,opts){const options=Object.assign({},opts||{});options.headers=Object.assign({"Content-Type":"application/json"},options.headers||{});const r=await fetch(path,options);let d;try{d=await r.json()}catch(e){d={detail:"Unexpected server response"}}if(!r.ok)throw new Error(d.detail||"Request failed");return d}
 function pageHead(t,s){return '<div class="page-head"><h1>'+esc(t)+'</h1><p class="sub">'+esc(s)+'</p></div>'}
 function metric(t,v,s){return '<div class="card"><div class="metric-label">'+esc(t)+'</div><div class="metric-value">'+esc(v)+'</div><div class="metric-help">'+esc(s||"")+'</div></div>'}
 function nav(page){document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));$("#crumb").textContent=({overview:"Overview",assess:"Security checks",playground:"AI playground",knowledge:"Knowledge base",reports:"Reports"})[page];render(page)}
