@@ -256,3 +256,14 @@ These figures summarize the latest recorded run per test case and mode. A zero v
 
 The default workspace uses synthetic content and sandboxed tools. It does not automatically assess third-party applications.
 """))
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(
+        "app:app",
+        host=os.getenv("HOST", "127.0.0.1"),
+        port=int(os.getenv("PORT", "8501")),
+        reload=False,
+    )
