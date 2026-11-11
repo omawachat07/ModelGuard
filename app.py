@@ -70,6 +70,14 @@ def healthz():
     return {"status": "ok"}
 
 
+@app.get("/api/links")
+def project_links():
+    return {
+        "github_url": "https://github.com/omawachat07/ModelGuard",
+        "project_website_url": os.getenv("PROJECT_WEBSITE_URL", "").strip(),
+    }
+
+
 @app.get("/api/health")
 def health():
     if PUBLIC_DEMO:
