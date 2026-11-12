@@ -6,7 +6,7 @@ and comprehensive egress redaction across text and structured JSON payloads.
 
 import re
 import secrets
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 
 class CanaryManager:
