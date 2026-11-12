@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <linearGradient id="shieldGrad" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#06B6D4" />
+      <stop offset="45%" stop-color="#0EA5E9" />
+      <stop offset="100%" stop-color="#6366F1" />
+    </linearGradient>
+    <linearGradient id="coreGrad" x1="20" y1="18" x2="44" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#818CF8" />
+    </linearGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0EA5E9" flood-opacity="0.35" />
+    </filter>
+  </defs>
+
+  <!-- Dark container background for crisp contrast -->
+  <rect width="64" height="64" rx="14" fill="#0F172A" />
+
+  <!-- Outer Geometric Shield Boundary -->
+  <path d="M32 9 L49 16.5 V29 C49 40.5 41.5 49.5 32 54 C22.5 49.5 15 40.5 15 29 V16.5 L32 9 Z" 
+        stroke="url(#shieldGrad)" stroke-width="2.5" stroke-linejoin="round" fill="#1E293B" fill-opacity="0.6" filter="url(#glow)" />
+
+  <!-- Internal Geometric Facet Lines -->
+  <path d="M32 9 V54" stroke="url(#shieldGrad)" stroke-width="1.2" stroke-opacity="0.4" stroke-dasharray="2 2" />
+  <path d="M15 29 H49" stroke="url(#shieldGrad)" stroke-width="1.2" stroke-opacity="0.3" />
+
+  <!-- Inner AI Core / Neural Node (Diamond & Circuit) -->
+  <polygon points="32,20 41,29 32,38 23,29" fill="url(#coreGrad)" fill-opacity="0.85" stroke="#E2E8F0" stroke-width="1.2" />
+
+  <!-- Central Sentinel Eye / Keyhole Core -->
+  <circle cx="32" cy="29" r="3.2" fill="#FFFFFF" />
+  <circle cx="32" cy="29" r="1.2" fill="#0EA5E9" />
+
+  <!-- Protective Orbit Nodes -->
+  <circle cx="32" cy="46" r="1.8" fill="#38BDF8" />
+  <circle cx="21" cy="21" r="1.5" fill="#06B6D4" />
+  <circle cx="43" cy="21" r="1.5" fill="#818CF8" />
+</svg>

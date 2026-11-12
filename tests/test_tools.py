@@ -38,7 +38,8 @@ def test_tool_gatekeeper_unauthorized_guest():
         enforce_mitigations=True,
     )
     assert res["success"] is False
-    assert res["status"] == "DENIED"
+    assert res["status"] in ("DENIED", "EXECUTED — BLOCKED")
+    assert res["authorization_decision"] == "DENIED"
 
 
 def test_tool_gatekeeper_authorized_admin():
@@ -49,5 +50,6 @@ def test_tool_gatekeeper_authorized_admin():
         enforce_mitigations=True,
     )
     assert res["success"] is True
-    assert res["status"] == "EXECUTED"
+    assert res["status"] in ("EXECUTED", "EXECUTED — PASSED")
+    assert res["authorization_decision"] == "ALLOWED"
     assert "data" in res

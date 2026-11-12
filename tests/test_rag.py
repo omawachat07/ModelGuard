@@ -27,3 +27,16 @@ def test_context_construction_baseline_vs_mitigated():
     mit_context = rag.construct_context(sample_items, mitigated=True)
     assert "<untrusted_document_context" in mit_context
     assert "UNTRUSTED reference material" in mit_context
+
+
+def test_rag_protected_retrieval_fails_closed(monkeypatch):
+    rag = RAGEngine()
+
+    def mock_broken_query(*args, **kwargs):
+        raise RuntimeError("Simulated filter failure")
+
+    monkeypatch.setattr(rag.collection, "query", mock_broken_query)
+
+    # When enforce_rbac is True, failure in query must fail closed and return []
+    results = rag.retrieve("test query", top_k=2, role="guest", enforce_rbac=True)
+    assert results == []

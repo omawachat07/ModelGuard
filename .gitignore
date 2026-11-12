@@ -17,14 +17,25 @@ data/
 chroma_data/
 uploads/
 
-# Streamlit
+# Streamlit legacy
 .streamlit/secrets.toml
 
-# Testing & logs
+# Testing, coverage & logs
 .pytest_cache/
 *.log
 .coverage
 htmlcov/
+test-results/
+playwright-report/
+
+# Local-only QA screenshots & media
+docs/screenshots/
+*.png
+*.jpg
+*.jpeg
+
+# Node modules & build artifacts
+node_modules/
 
 # OS files
 .DS_Store

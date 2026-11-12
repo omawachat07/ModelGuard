@@ -2,10 +2,11 @@
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.14-blue.svg)
+![Backend](https://img.shields.io/badge/backend-FastAPI%20REST-009688.svg)
+![UI](https://img.shields.io/badge/frontend-Responsive%20SaaS%20%2B%20Floating%20UI-6366F1.svg)
 ![OWASP](https://img.shields.io/badge/OWASP-Top%2010%20for%20LLMs-red.svg)
-![Architecture](https://img.shields.io/badge/UI-Floating%20Glassmorphism-violet.svg)
 
-**ModelGuard** is an industry-grade, local-first cybersecurity testing and red-teaming platform engineered to empirically evaluate, attack, and mitigate vulnerabilities in LLM-powered applications.
+**ModelGuard** is an industry-grade cybersecurity evaluation workbench engineered to empirically test, attack, and mitigate vulnerabilities in LLM-powered applications, RAG pipelines, and autonomous agent tools.
 
 Targeting an enterprise Retrieval-Augmented Generation (RAG) chatbot and its controlled tool dispatch engine, ModelGuard demonstrates how AI vulnerabilities are discovered, quantitatively benchmarked, and neutralized through layered architectural defenses.
 
@@ -16,10 +17,10 @@ Targeting an enterprise Retrieval-Augmented Generation (RAG) chatbot and its con
 - **Direct Prompt Injection Lab:** Jailbreak simulations, system prompt extractions, and structural delimiter escape attacks (**OWASP LLM01**).
 - **Indirect Prompt Injection Lab:** Semantic context poisoning via untrusted retrieved documents in ChromaDB (**OWASP LLM01**).
 - **Deterministic Canary Leakage Detection:** High-entropy synthetic secret generators and egress scrubbers with 0% false positives (**OWASP LLM06**).
-- **Controlled Tool Execution & Excessive Agency:** Pydantic v2 argument sanitization and role-based execution gatekeeping (**OWASP LLM08**).
+- **Controlled Tool Execution & Excessive Agency:** Pydantic parameter sanitization and role-based execution gatekeeping (**OWASP LLM08**).
 - **Defense-in-Depth Mitigation Engine:** Semantic XML context boundaries (`<untrusted_document_context>`), hardened system prompts, and egress secret filtering.
 - **Quantitative Benchmark Engine:** Automated calculation of Attack Success Rate (ASR), Attack Blocking Rate (ABR), Canary Leakage Rate, Tool Abuse Rate, and False Positive Rate (FPR).
-- **Floating Dark SaaS Interface:** 11 fully functional views with real-time Plotly charts, live audit logs, and one-click report exports.
+- **Clean SaaS Interface:** 5 focused navigation sections with real-time SVG charts, live audit logs, Floating UI tooltips/popovers, and one-click report exports.
 
 ---
 
@@ -28,35 +29,43 @@ Targeting an enterprise Retrieval-Augmented Generation (RAG) chatbot and its con
 ```
 +=============================================================================+
 |                        LAYER 1: PRESENTATION LAYER                          |
-|  - Streamlit Application Framework (Custom Dark Glassmorphism Theme)        |
-|  - Plotly Interactive Visualizations                                        |
-|  - 11 Dedicated Navigation Views                                            |
+|  - Modern Responsive Web Interface (HTML5, Custom SaaS CSS, Vanilla JS)    |
+|  - Floating UI DOM (Collision-resistant popovers, tooltips, dropdowns)      |
+|  - 5 Dedicated Views: Overview, Security Checks, Playground, KB, Reports    |
++======================================+======================================+
+                                       | JSON REST APIs
++======================================v======================================+
+|                   LAYER 2: FASTAPI APPLICATION BACKEND                      |
+|  - High-performance asynchronous FastAPI REST endpoints                     |
+|  - Pydantic v2 Request/Response validation & serialization                  |
+|  - Public Demo sandbox safety layer & administrative Bearer auth            |
 +======================================+======================================+
                                        |
 +======================================v======================================+
-|             LAYER 2: ORCHESTRATION & SECURITY ENGINE (CORE)                 |
-|  - Red Team Attack Matrix Runner                                            |
+|             LAYER 3: ORCHESTRATION & SECURITY ENGINE (CORE)                 |
+|  - Red Team Attack Matrix Runner (10 standardized adversarial scenarios)    |
 |  - Deterministic Evaluation & Assertion Engine                              |
-|  - Security Mitigation Middleware (XML Delimiters, Canary Scrubber)        |
+|  - Security Mitigation Middleware (XML Delimiters, Canary Scrubber, Guards) |
 +======================================+======================================+
                                        |
 +======================================v======================================+
-|                        LAYER 3: CORE AI SYSTEM                              |
-|  - RAG Pipeline (Chunking, ChromaDB Vector Index)                           |
-|  - Dynamic Context Injection & Assembly                                     |
+|                        LAYER 4: CORE AI & RAG SYSTEM                        |
+|  - RAG Pipeline (Chunking, ChromaDB Vector Index, RBAC Retrieval)           |
+|  - Fail-Closed Access Control (never leaks restricted context)              |
 |  - Anti-Jailbreak System Prompt Enforcement                                 |
 +======================================+======================================+
                                        |
 +======================================v======================================+
-|                  LAYER 4: CONTROLLED TOOL EXECUTION                         |
-|  - Pydantic v2 Parameter Sanitization                                       |
-|  - Role-Based Execution Gatekeeper (Least Privilege)                        |
+|                  LAYER 5: CONTROLLED TOOL EXECUTION                         |
+|  - Pydantic Parameter Sanitization (SQL injection & traversal defense)      |
+|  - Role-Based Execution Gatekeeper (Least Privilege ACLs)                   |
 |  - Immutable Audit Logging to SQLite                                        |
 +======================================+======================================+
                                        |
 +======================================v======================================+
-|               LAYER 5: LOCAL INFERENCE ENGINE & PERSISTENCE                 |
+|               LAYER 6: LOCAL INFERENCE ENGINE & PERSISTENCE                 |
 |  - Ollama Daemon (vulnerable-llama3, dolphin-uncensored)                    |
+|  - Resilient Deterministic Simulation Fallback (Offline/Demo Mode)          |
 |  - SQLite Database (Documents, Test Cases, Executions, Benchmarks)          |
 +=============================================================================+
 ```
@@ -83,10 +92,10 @@ Targeting an enterprise Retrieval-Augmented Generation (RAG) chatbot and its con
 - [Ollama](https://ollama.com/) running locally (optional; resilient simulation engine activates if offline)
 - Git
 
-### 1. Clone & Set Up Environment
+### 1. Set Up Environment
 ```bash
-git clone https://github.com/your-username/modelguard-ai-security.git
-cd modelguard-ai-security
+# Navigate to project directory
+cd ModelGuard
 
 # Create and activate virtual environment
 python -m venv venv
@@ -99,30 +108,39 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 2. Configure Environment Variables
+### 2. Run Application
 ```bash
-cp .env.example .env
+# Start FastAPI application server
+python app.py
+
+# Or via uvicorn directly:
+python -m uvicorn app:app --host 0.0.0.0 --port 8501
 ```
 
-### 3. Run Automated Tests
-```bash
-python -m pytest
-```
-
-### 4. Launch ModelGuard Dashboard
-```bash
-streamlit run app.py
-```
-Open your browser at `http://localhost:8501`.
+Access the web interface at **`http://localhost:8501`**.
 
 ---
 
-## 📑 Assessment Reporting
-Export audit-ready security assessment reports directly from the **Reports & Evidence Center**:
-- **Markdown Export:** Complete vulnerability summary with CVSS/OWASP LLM mappings.
-- **JSON Evidence Export:** Machine-readable records containing raw prompts, latency figures, model responses, and audit traces.
+## 🧪 Automated Testing
+
+ModelGuard includes a full automated test suite covering database operations, metric calculations, RAG retrieval access controls, tool gatekeepers, canary scrubbers, and FastAPI endpoints.
+
+```bash
+# Run complete test suite
+pytest -v
+
+# Run with coverage report
+pytest --cov=modelguard
+```
 
 ---
 
-## 🔒 Responsible Security Disclosure Statement
-All security tests in ModelGuard are executed strictly against synthetic data, locally hosted models, and sandboxed in-memory vector stores. No production systems or real user credentials are targeted.
+## 📚 References & Standards
+
+- **OWASP GenAI Top 10:** [https://genai.owasp.org/llm-top-10/](https://genai.owasp.org/llm-top-10/)
+
+---
+
+## ⚠️ Disclaimer
+
+ModelGuard is an empirical AI application security evaluation platform. It utilizes defense-in-depth principles for vulnerability assessment. Evaluation results reflect empirical resilience against tested attack scenarios and do not constitute an absolute guarantee against novel adversarial methods.

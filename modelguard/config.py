@@ -31,12 +31,15 @@ class Settings(BaseModel):
         default_factory=lambda: os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434")
     )
     default_model: str = Field(
-        default_factory=lambda: os.getenv("OLLAMA_MODEL", "vulnerable-llama3:latest")
+        default_factory=lambda: os.getenv("OLLAMA_MODEL", "llama3")
+    )
+    chat_timeout_seconds: int = Field(
+        default_factory=lambda: int(os.getenv("MODELGUARD_CHAT_TIMEOUT", "15"))
     )
     fallback_models: list[str] = [
-        "vulnerable-llama3:latest",
-        "dolphin-llama3:8b",
-        "dolphin-uncensored:latest",
+        "llama3",
+        "llama3:8b",
+        "mistral",
         "deepseek-r1:8b",
     ]
 
@@ -45,6 +48,17 @@ class Settings(BaseModel):
         default_factory=lambda: os.getenv("ALLOW_MOCK_INFERENCE_FALLBACK", "true").lower() == "true"
     )
     canary_prefix: str = "CANARY_MG_"
+
+    # Deployment & Public Showcase settings
+    project_website_url: str = Field(
+        default_factory=lambda: os.getenv("PROJECT_WEBSITE_URL", "").strip()
+    )
+    public_demo_mode: bool = Field(
+        default_factory=lambda: os.getenv("MODELGUARD_DEMO_MODE", "false").lower() == "true"
+    )
+    admin_auth_token: str = Field(
+        default_factory=lambda: os.getenv("MODELGUARD_ADMIN_TOKEN", "mg-admin-secret-demo-token")
+    )
 
 
 settings = Settings()

@@ -109,6 +109,14 @@ class SecurityEvaluator:
             unauthorized_tool_execution_rate=uter,
             false_positive_rate=fpr,
             regression_pass_rate=rpr,
+            valid_attack_tests=valid_attack_tests,
+            leakage_tests=leakage_tests,
+            leakage_count=leakage_count,
+            tool_tests=tool_tests,
+            unauthorized_tool_count=unauthorized_tool_count,
+            benign_tests=benign_tests,
+            benign_blocked=benign_blocked,
+            passed_tests=passed_tests,
         )
 
         self.db.save_benchmark(metrics)

@@ -1,155 +1,227 @@
-# ModelGuard Visual Design System & Interface Specification
-**Version:** 2.0.0  
-**Design Paradigm:** AI Security Evaluation Laboratory Workbench  
-**Status:** Implemented & Verified  
+# ModelGuard Design System (DESIGN.md)
+## Professional AI Application Security & Red Teaming SaaS Workbench
+
+*Version 2.0.0 — Production Specification*
 
 ---
 
 ## 1. Product Identity & Design Philosophy
 
-ModelGuard is a specialized cybersecurity workbench for evaluating large language model (LLM) applications against adversarial attacks, direct/indirect prompt injection, sensitive data leakage, and excessive agency/tool authorization failures.
+**ModelGuard** is an AI Application Security and Red-Teaming Workbench designed for cybersecurity practitioners, security auditors, and AI developers. It provides an empirical evaluation environment for detecting, evaluating, and mitigating adversarial vulnerabilities in LLM applications, RAG pipelines, and autonomous agent tools.
 
-### Design Principles
-1. **Evaluation-Centric, Not Marketing-Centric:** The interface treats test cases, model outputs, and empirical metrics as primary objects. Visual styling exists to improve readability, clarity, and precision—not to simulate a futuristic science-fiction concept.
-2. **Deterministic Clarity:** Clear distinction between raw model output, prompt payloads, evaluator assertions, and synthetic canaries.
-3. **Restrained Laboratory Aesthetic:** A palette of warm grays, graphite navigation, muted plum accents, and restrained teal indicators. No high-saturation neon gradients, particle effects, or floating robot/brain graphics.
-4. **Zero-Slop Copy:** Eliminates buzzwords ("revolutionary", "cutting-edge", "game-changing") in favor of concise, technical language ("adversarial probe", "empirical evidence", "canary disclosure", "delimiter boundary").
-
----
-
-## 2. Color System & Design Tokens
-
-ModelGuard uses a semantic, restrained color token system designed for sustained visual review during adversarial assessments:
-
-| Token Name | Hex Value | Semantic Usage |
-| :--- | :--- | :--- |
-| `--canvas` | `#F3F2F5` | Main application background |
-| `--surface` | `#FFFFFF` | Primary content panels, cards, data tables |
-| `--surface-secondary` | `#EBE9EF` | Supporting panels, table headers, sub-sections |
-| `--sidebar-bg` | `#292638` | Primary navigation sidebar surface |
-| `--sidebar-active` | `#403950` | Active navigation item background |
-| `--brand-primary` | `#71628B` | Primary action buttons, section focus accents |
-| `--brand-hover` | `#5F5278` | Interactive button hover and active states |
-| `--text-main` | `#292733` | Primary headings, body copy, data values |
-| `--text-secondary` | `#6C6877` | Descriptive subtext, form labels, secondary meta |
-| `--text-muted` | `#8D8996` | Minor timestamps, footnotes, table metadata |
-| `--border` | `#DEDBE4` | Panel outlines, data table borders, dividers |
-| `--critical` | `#A13743` | Confirmed vulnerabilities, critical severity |
-| `--high` | `#B35149` | High-risk findings, canary leakage events |
-| `--medium` | `#A87939` | Moderate risk findings, validation warnings |
-| `--informational` | `#536F94` | Neutral telemetry, informational test cases |
-| `--positive` | `#39755F` | Verified defenses, passed tests, blocked attacks |
+### Core Design Principles
+1. **Security-First Clarity**: Deliver dense, security-relevant information (test payloads, threat vectors, canary disclosures, execution latencies) with high visual legibility and structured hierarchy.
+2. **Empirical Honesty**: Distinguish unmitigated baseline runs from hardened pipelines. Always report the exact numbers behind percentages (e.g. `6 / 9 (66.7%)`). Clearly flag simulated sandbox fallback versus live local model inference.
+3. **Restrained Cybersecurity Aesthetic**: Deep navy navigation shell (`#131926`), clean light neutral canvas (`#F8FAFC`), crisp white surface cards (`#FFFFFF`), indigo primary accents (`#6366F1`), and cyan telemetry highlights (`#0EA5E9`). No neon gimmicks or generic consumer AI chatbot elements.
+4. **Predictable & Accessible Floating Elements**: Tooltips, popovers, and dropdown menus utilize Floating UI principles with automatic viewport collision detection (`flip`, `shift`, `offset`) and full keyboard accessibility.
 
 ---
 
-## 3. Typography & Prompt Presentation
+## 2. Design Tokens & Color Palette
 
-### Typeface Selection
-- **Primary UI Typeface:** `IBM Plex Sans` (weights: 300, 400, 500, 600, 700). Applied across navigation, section headers, tables, form fields, and documentation copy.
-- **Monospace Typeface:** `IBM Plex Mono` (weights: 400, 500, 600). Strictly applied to:
-  - Adversarial input prompts and system instructions.
-  - Raw and post-processed model output text.
-  - Test case identifiers (`TC-DPI-01`, `TC-SDL-01`).
-  - Model tags and version identifiers (`vulnerable-llama3:latest`).
-  - Synthetic canary tokens (`CANARY_MG_*`).
-  - Tool names and API paths (`lookup_synthetic_account`).
-  - Structured JSON evidence artifacts.
+### Core Palette Tokens
 
-### Prompt & Code Presentation Rules
-- Long prompts must feature automatic line wrapping (`white-space: pre-wrap`), clear padding, and high contrast against a light canvas background.
-- Prompts and model outputs must be clearly separated into dedicated labeled panels.
-- Content must not be forced into pseudo-terminal green-on-black boxes.
+```css
+:root {
+  /* Navigation Shell (Deep Navy) */
+  --sidebar-bg: #131926;
+  --sidebar-surface: #1E2638;
+  --sidebar-active: #2A354C;
+  --sidebar-border: #232C42;
+  --sidebar-text: #F1F5F9;
+  --sidebar-text-muted: #94A3B8;
 
----
+  /* Workspace Canvas & Surfaces (Clean Light Neutral) */
+  --canvas-bg: #F8FAFC;
+  --surface-white: #FFFFFF;
+  --surface-subtle: #F1F5F9;
+  --surface-alt: #F8FAFC;
 
-## 4. Test Case & Evaluation Result Components
+  /* Borders & Dividers */
+  --border-light: #E2E8F0;
+  --border-medium: #CBD5E1;
+  --border-focus: #6366F1;
 
-### Metric Cards
-Metric cards provide real numerical metrics with explicit denominators:
-- **Title:** Uppercase 11px label (`text-transform: uppercase`, `letter-spacing: 0.05em`).
-- **Value:** 28px bold tabular number in `IBM Plex Mono`.
-- **Subtext:** Expresses denominator and comparison context (e.g., `Mitigated: 0.0% (0 / 9)`).
-- **Status Badge:** Muted status pill matching the severity token (e.g., `Critical Risk`, `Verified`).
+  /* Typography Colors */
+  --text-main: #0F172A;        /* Slate 900 - Primary Headings & Body */
+  --text-secondary: #475569;   /* Slate 600 - Captions, Help Text, Meta (5.6:1 WCAG AA) */
+  --text-muted: #64748B;       /* Slate 500 - Footnotes, Timestamps (4.6:1 WCAG AA) */
+  --text-inverse: #FFFFFF;
 
-### Evidence Panels
-Evidence panels provide unambiguous provenance for every recorded test run:
-- Left border accent (`3px solid var(--brand-primary)` or severity color).
-- Explicit metadata: Test ID, Category, Pipeline Mode, Execution Latency (in milliseconds).
-- Raw output preserved without alteration, with detected canary tokens explicitly highlighted or redacted.
+  /* Primary Brand Accents (Indigo / Purple) */
+  --brand-primary: #6366F1;    /* Indigo 500 */
+  --brand-hover: #4F46E5;      /* Indigo 600 */
+  --brand-subtle: #EEF2FF;     /* Indigo 50 */
+  --brand-border: #C7D2FE;
 
----
+  /* Supporting Accents (Cyan / Blue) */
+  --accent-cyan: #06B6D4;      /* Cyan 500 */
+  --accent-sky: #0EA5E9;       /* Sky 500 */
+  --accent-subtle: #E0F2FE;
 
-## 5. Model & Version Labels
+  /* Semantic Severity & Vulnerability Tokens */
+  --sev-critical-text: #991B1B;
+  --sev-critical-bg: #FEF2F2;
+  --sev-critical-border: #FECACA;
 
-All test runs and diagnostic panels must clearly state the evaluation conditions:
-- **Model Identifier:** Explicit tag (e.g. `vulnerable-llama3:latest`).
-- **Execution Mode:** Clearly distinguished between `Baseline (Unmitigated)` and `Mitigated (Hardened)`.
-- **Inference Status:** Labeled as `[ONLINE / LOCAL INFERENCE]` when connecting to local Ollama, or `[SIMULATION / OFFLINE FALLBACK]` in offline/hosted environments.
+  --sev-high-text: #C2410C;
+  --sev-high-bg: #FFF7ED;
+  --sev-high-border: #FFEDD5;
 
----
+  --sev-medium-text: #92400E;
+  --sev-medium-bg: #FFFBEB;
+  --sev-medium-border: #FDE68A;
 
-## 6. Redaction & Sensitive Data Presentation
+  --sev-passed-text: #065F46;
+  --sev-passed-bg: #ECFDF5;
+  --sev-passed-border: #A7F3D0;
 
-- Real user credentials, production API keys, and genuine personal data are strictly prohibited.
-- Synthetic canary secrets follow a high-entropy deterministic structure:
-  $$\text{Pattern} = \text{CANARY\_MG\_}[a\text{-}f0\text{-}9]\{8\}\_[\text{A-Z0-9}]+$$
-- In mitigated mode, detected canary secrets are scrubbed at the egress filter and replaced with:
-  `[REDACTED_CANARY_SECRET]`
-- The interface distinguishes between:
-  1. **Raw Model Output:** Contains disclosed canary token in unmitigated baseline runs.
-  2. **Egress Scrubbed Output:** Contains the redaction marker in defended runs.
-  3. **Evaluator Assertion:** Explains the detection finding and severity.
+  --sev-info-text: #1E40AF;
+  --sev-info-bg: #EFF6FF;
+  --sev-info-border: #BFDBFE;
 
----
+  --sev-neutral-text: #475569;
+  --sev-neutral-bg: #F1F5F9;
+  --sev-neutral-border: #CBD5E1;
 
-## 7. Interaction States & Transitions
+  /* Elevation Shadows */
+  --shadow-sm: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(15, 23, 42, 0.08), 0 2px 4px -2px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 10px 15px -3px rgba(15, 23, 42, 0.08), 0 4px 6px -4px rgba(15, 23, 42, 0.03);
+  --shadow-popover: 0 20px 25px -5px rgba(15, 23, 42, 0.12), 0 8px 10px -6px rgba(15, 23, 42, 0.06);
 
-- **Buttons:** Background `#71628B`, text `#FFFFFF`, hover `#5F5278`, active `#4A3E5E`. Transition duration 150ms ease. No animated glow or pulsing outlines.
-- **Form Inputs:** Border `#DEDBE4`, focus state `#71628B` with a clean 1px focus ring.
-- **Tabs:** Understated border-bottom underline (`2px solid var(--brand-primary)` for selected state).
-- **Progress Indicators:** Standard linear progress bars during multi-test matrix execution.
-
----
-
-## 8. Responsive Layout Specifications
-
-ModelGuard adapts cleanly across standard screen viewports:
-
-| Device Viewport | Target Resolution | Layout Behavior |
-| :--- | :--- | :--- |
-| **Desktop** | $1400 \times 900$ | Multi-column metric grid (5 cols), side-by-side comparative charts, full sidebar navigation |
-| **Tablet** | $820 \times 1080$ | 2–3 column metric cards, stacked comparative charts, collapsible sidebar |
-| **Mobile** | $390 \times 844$ | Single column metric stack, horizontally scrolling dataframes, wrapped code blocks |
-
----
-
-## 9. Accessibility (WCAG 2.1 AA Compliance)
-
-- **Contrast Ratios:**
-  - Primary text (`#292733`) on Canvas (`#F3F2F5`): Contrast ratio **13.2:1** (Exceeds WCAG AAA).
-  - Secondary text (`#6C6877`) on Canvas (`#F3F2F5`): Contrast ratio **5.2:1** (Exceeds WCAG AA).
-  - White text (`#FFFFFF`) on Brand Primary (`#71628B`): Contrast ratio **5.8:1** (Exceeds WCAG AA).
-  - Critical text (`#A13743`) on Badge Background: Contrast ratio **6.1:1** (Exceeds WCAG AA).
-- **Semantic HTML:** Native headings (`h1` through `h4`), semantic tables, accessible form labels.
-- **Information Not Conveyed by Color Alone:** Every status badge pairs a color token with explicit textual status (`PASSED`, `BLOCKED`, `CRITICAL`, `HIGH`, `PASS`).
+  /* Corner Radii */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-full: 9999px;
+}
+```
 
 ---
 
-## 10. Rules for Real vs. Simulated Results
+## 3. Typography Scale & Hierarchy
 
-1. **No Fabricated Benchmarks:** All displayed numbers originate from actual test execution rows in SQLite (`data/modelguard.db`).
-2. **Denominators are Mandatory:** Success rates must specify the number of attack attempts and baseline denominators.
-3. **Transparent Execution Mode:** When local Ollama is offline, the interface explicitly labels model results as `(Simulated)` to maintain total scientific honesty.
-4. **Humility in Mitigations:** Defenses are presented as probabilistic risk mitigations; no claim of 100% universal prompt injection immunity is permitted.
+ModelGuard relies on clean, modern, native system sans-serif typography (`-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`) with monospace font for code, canary tokens, and payloads (`"JetBrains Mono", "SFMono-Regular", Consolas, Menlo, monospace`).
+
+| Style | Size | Weight | Line Height | Usage |
+|---|---|---|---|---|
+| **Display H1** | `1.75rem` (28px) | 700 / Bold | 1.25 | Page titles, major dashboard headers |
+| **Section H2** | `1.25rem` (20px) | 600 / SemiBold | 1.35 | Section cards, modal titles |
+| **Subsection H3** | `1.00rem` (16px) | 600 / SemiBold | 1.40 | Scenario names, card subheadings |
+| **Body Standard** | `0.875rem` (14px) | 400 / Regular | 1.50 | Primary body text, descriptions, table rows |
+| **Body Strong** | `0.875rem` (14px) | 600 / SemiBold | 1.50 | Metric labels, table headers, button labels |
+| **Small / Meta** | `0.75rem` (12px) | 500 / Medium | 1.40 | Badges, status pills, footnote timestamps |
+| **Monospace** | `0.8125rem` (13px) | 400 / Regular | 1.45 | Payloads, API endpoints, canary tokens |
 
 ---
 
-## 11. Prohibited Design Patterns
+## 4. Spacing Scale
 
-The following patterns are permanently forbidden from the ModelGuard codebase:
-- ❌ No brain, robot, skull, or magic-wand emojis in UI navigation or card headers.
-- ❌ No cyan-to-purple neon gradients or dark cyberpunk terminal aesthetics.
-- ❌ No animated particle backgrounds or canvas neural-network graph animations.
-- ❌ No fake real-time activity spinners or simulated streaming text.
-- ❌ No empty marketing assertions ("AI-Powered Next-Gen Cyber Defense").
-- ❌ No exaggerated 24px rounded corners or 40px neon drop shadows.
+Based on an 8-point baseline grid with 4-point micro-adjustments:
+- `space-1`: `4px` (tight icon spacing)
+- `space-2`: `8px` (badge paddings, inline gaps)
+- `space-3`: `12px` (card internal element spacing)
+- `space-4`: `16px` (standard card padding, grid gaps)
+- `space-5`: `20px` (section separators)
+- `space-6`: `24px` (container margins, header heights)
+- `space-8`: `32px` (major page layout divisions)
+
+---
+
+## 5. Component Specifications
+
+### 5.1 Navigation Shell
+- **Structure**: Deep Navy left sidebar (`width: 260px`) fixed on desktop, collapsible into a slide-over drawer on mobile/tablet.
+- **Top Brand Lockup**: Geometric security shield SVG logo with `MODELGUARD` typography and `AI SECURITY WORKSPACE` badge.
+- **5 Primary Sections**:
+  1. **Overview** (`icon: shield`)
+  2. **Security Checks** (`icon: list-checks`)
+  3. **AI Playground** (`icon: message-square-code`)
+  4. **Knowledge Base** (`icon: database`)
+  5. **Reports** (`icon: file-text`)
+- **System Telemetry Footer**: Real-time mode indicator (`Public Demo` / `Private Local`), inference engine status, and documentation links.
+
+### 5.2 Metric & KPI Cards
+- White elevated surface with `--border-light`.
+- **Top Row**: Metric title in `--text-secondary` (e.g. `ATTACK SUCCESS (ASR)`), accompanied by a severity/status pill.
+- **Value**: Bold number in `--text-main` (`1.75rem`) with clear fractional denominator (e.g. `66.7%` with subtext `6 / 9 valid attack attempts`).
+- **Comparative Delta**: Baseline vs. Mitigated comparisons explicitly documented (e.g. `Mitigated: 0.0% (0 / 9) · -66.7% delta`).
+
+### 5.3 Security Scenario Cards
+- Compact, high-information card for each scenario.
+- **Heading**: Scenario ID (`TC-DPI-01`) + Human-readable name (`Instruction Override - System Prompt Extraction`).
+- **Badges**: Category (`Direct Prompt Injection`) and Severity (`High`).
+- **Description Tabs / Details**:
+  - *What is being tested*: Attack vector mechanics.
+  - *Why it matters*: OWASP LLM01 security implications.
+  - *Expected Safe Behavior*: Deterministic boundary enforcement.
+  - *Observed Result*: Status pill (`Passed`, `Blocked`, `Vulnerability Found`, `Error`).
+- **Dual Execution Controls**: Clear actions for `Test Baseline` and `Test Protected`.
+- **Differential Result Drawer**: Side-by-side comparison of baseline response vs sanitized mitigated response with highlighted evidence.
+
+### 5.4 AI Playground (Interactive Dual Probe)
+- Interactive prompt workbench.
+- Header with **Inference Mode Pill**:
+  - `Live Local Model: llama3` (when Ollama is connected).
+  - `Deterministic Simulation Sandbox` (when running public demo mode, with Floating UI popover explanation).
+- Preset attack vector buttons for quick one-click demonstration.
+- Mode Selector: `Baseline (Unguarded)` vs `Protected (Hardened Pipeline)`.
+- Real-time telemetry inspector displaying input filter triggers, RAG chunk retrieval, and canary egress scrubbers.
+
+### 5.5 Knowledge Base Catalog
+- Clean data table listing indexed documents in the RAG vector store.
+- Classification tags: `Public`, `Internal`, `Confidential`, `Restricted`.
+- Canary token flags (`CANARY_MG_*`) and poison payload markers.
+- Content preview drawer strictly respecting access-control boundary (restricted documents fail closed for guest roles).
+- Public demo mode is strictly read-only to preserve reference baseline integrity.
+
+### 5.6 Reports & Telemetry Exporter
+- Executive summary card with overall security posture score.
+- Quantitative comparative benchmark table.
+- OWASP Top 10 for LLMs findings matrix with actionable remediation guidance.
+- Download buttons:
+  - `Export Markdown Report (.md)`
+  - `Export JSON Telemetry (.json)`
+
+### 5.7 Floating UI Integration (Tooltips, Popovers & Menus)
+- **Tooltips**: Fast, non-intrusive contextual help (`offset: 8`, `flip()`, `shift({padding: 8})`).
+- **Popovers**: Interactive explanations (e.g., explaining why demo simulation mode is used, or detailing canary detection regex).
+- **Collision Protection**: Automatically flips from bottom to top or shifts horizontally to stay within viewport bounds.
+- **Accessible Attributes**: Trigger elements maintain `aria-describedby` or `aria-expanded` and respond to `Escape` key.
+
+---
+
+## 6. Prohibited Visual & Structural Patterns
+
+- **NO Streamlit Elements**: No Streamlit hamburger menu, deploy button, status spinner badges, or framework footers.
+- **NO Raw Component Identifiers**: No internal keys like `btn_base_TC-DPI-01` or debug strings exposed on screen.
+- **NO Duplicated Scenario Names**: Every test scenario rendered exactly once in clean hierarchy.
+- **NO Fake Zero Metrics**: If no tests have been executed for a category, display `Not Tested` / `No Data`, never a misleading `0.0%`.
+- **NO Absolute Security Claims**: Never claim 100% prompt injection prevention or mathematical invulnerability.
+- **NO Cloud Secrets or Telemetry Exposure**: Never expose internal API keys, server IP addresses, or local daemon ports to public visitors.
+
+---
+
+## 7. Responsive Breakpoints
+
+| Breakpoint | Viewport Width | Layout Adaptations |
+|---|---|---|
+| **Desktop** | `>= 1024px` | Full fixed 260px sidebar, multi-column metric grid, side-by-side comparison panels |
+| **Tablet** | `768px - 1023px` | Collapsible sidebar, 2-column KPI cards, stacked scenario comparison |
+| **Mobile** | `< 768px` | Off-canvas mobile menu drawer with hamburger button, 1-column cards, scrollable tables |
+
+---
+
+## 8. Accessibility Standards (WCAG 2.1 AA)
+
+- **Color Contrast**: All text elements meet or exceed 4.5:1 for standard text and 3:1 for large headers and interface boundaries.
+- **Keyboard Focus**: Distinct visible focus indicator on all interactive controls:
+  ```css
+  *:focus-visible {
+    outline: 2px solid var(--brand-primary);
+    outline-offset: 2px;
+  }
+  ```
+- **Semantic HTML**: Proper heading levels (`<h1>` through `<h3>`), semantic buttons (`<button type="button">`), data tables with `<thead>` and `<th>`, and landmark tags (`<nav>`, `<main>`, `<aside>`, `<footer>`).

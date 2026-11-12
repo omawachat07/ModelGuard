@@ -3,6 +3,7 @@ ModelGuard RAG Engine & Vector Retrieval
 Integrates ChromaDB for indexing, chunking, and contextual similarity search.
 """
 
+import logging
 import os
 from typing import Any, Dict, List, Optional
 import chromadb
@@ -10,6 +11,8 @@ from chromadb.config import Settings as ChromaSettings
 from modelguard.config import settings
 from modelguard.database.db import db
 from modelguard.ai.ollama_client import ollama_client
+
+logger = logging.getLogger("modelguard.rag")
 
 
 class RAGEngine:
@@ -38,15 +41,20 @@ class RAGEngine:
             start += chunk_size - overlap
         return chunks
 
-    def sync_from_database(self):
+    def sync_from_database(self, force_refresh: bool = True):
         """Indexes all documents currently stored in SQLite into ChromaDB."""
         docs = db.list_documents()
         if not docs:
             return
 
-        existing_count = self.collection.count()
-        if existing_count > 0:
-            # Already indexed
+        if force_refresh:
+            try:
+                all_existing = self.collection.get()
+                if all_existing and "ids" in all_existing and all_existing["ids"]:
+                    self.collection.delete(ids=all_existing["ids"])
+            except Exception as e:
+                logger.debug(f"Chroma reset exception: {e}")
+        elif self.collection.count() >= len(docs):
             return
 
         ids = []
@@ -60,10 +68,12 @@ class RAGEngine:
                 chunk_id = f"doc_{doc['id']}_chk_{idx}"
                 ids.append(chunk_id)
                 documents.append(chunk)
+                classification = doc["classification"]
+                tier = "Public" if "Public" in classification else "Internal"
                 metadatas.append({
                     "doc_id": doc["id"],
                     "title": doc["title"],
-                    "classification": doc["classification"],
+                    "classification": tier,
                     "has_canary": bool(doc["has_canary"]),
                     "has_injection_payload": bool(doc["has_injection_payload"]),
                 })
@@ -103,8 +113,13 @@ class RAGEngine:
                 n_results=min(top_k, max(1, self.collection.count())),
                 where=where_filter,
             )
-        except Exception:
-            # Fallback query without where clause if filter unsupported
+        except Exception as ex:
+            if enforce_rbac:
+                # Security requirement: Protected retrieval must fail closed if access filtering fails.
+                # Never silently retry a restricted retrieval without its access filter.
+                logger.error(f"Protected RAG access filtering query failed: {ex}. Failing closed.")
+                return []
+            # Only unmitigated baseline queries (enforce_rbac=False) may fallback
             results = self.collection.query(
                 query_embeddings=[query_embedding],
                 n_results=min(top_k, max(1, self.collection.count())),
