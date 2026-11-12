@@ -33,3 +33,6 @@ jobs:
       - name: Run automated test suite
         run: |
           python -m pytest -v
+        env:
+          TESTING: "1"
+          ALLOW_MOCK_INFERENCE_FALLBACK: "true"

@@ -6,6 +6,8 @@ import subprocess
 import pytest
 import requests
 
+os.environ["TESTING"] = "1"
+
 
 def _is_port_in_use(port: int = 8501, host: str = "127.0.0.1") -> bool:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
