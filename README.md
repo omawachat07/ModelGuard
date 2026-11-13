@@ -85,8 +85,8 @@ Targeting an enterprise Retrieval-Augmented Generation (RAG) chatbot and its con
 
 ### 1. Clone & Set Up Environment
 ```bash
-git clone https://github.com/your-username/modelguard-ai-security.git
-cd modelguard-ai-security
+git clone https://github.com/omawachat07/ModelGuard.git
+cd ModelGuard
 
 # Create and activate virtual environment
 python -m venv venv
