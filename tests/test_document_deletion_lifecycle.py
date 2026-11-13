@@ -118,9 +118,16 @@ def test_chromadb_unavailable_during_deletion(isolated_env, monkeypatch):
     listed_ids = [d["id"] for d in db.list_documents()]
     assert doc_id not in listed_ids
 
-    # Hidden from RAG retrieval even though chunks still exist in Chroma
+    # Pending document must be excluded even though its Chroma chunks still exist.
+    # Other unrelated active documents may legitimately be retrieved for this query.
     results = rag.retrieve("Sensitive data that must not leak", top_k=2)
-    assert len(results) == 0
+    retrieved_doc_ids = {
+        item.get("metadata", {}).get("doc_id")
+        for item in results
+    }
+    assert doc_id not in retrieved_doc_ids, (
+        f"Pending-deletion document {doc_id} was exposed by RAG retrieval: {retrieved_doc_ids}"
+    )
 
     # Queue records error
     assert db.get_deletion_queue_status(doc_id) == "pending"
