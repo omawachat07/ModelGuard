@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ModelGuard — AI Security Workspace & Red Teaming Platform</title>
+  <meta name="description" content="Professional LLM application security evaluation workbench. Test prompt injection, sensitive data leakage, RAG poisoning, and tool security.">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <div class="app-layout">
+    <!-- Deep Navy Navigation Sidebar -->
+    <aside class="app-sidebar" id="appSidebar">
+      <div class="sidebar-brand">
+        <a href="#overview" class="brand-link" id="brandLink">
+          <img src="/assets/logo.svg" alt="ModelGuard Logo" class="brand-logo" width="190" height="38">
+        </a>
+      </div>
+
+      <div class="sidebar-mode-badge" id="sidebarModeBadge">
+        <span class="mode-dot"></span>
+        <span class="mode-text" id="sidebarModeText">Loading Platform Status...</span>
+      </div>
+
+      <!-- 5 Main Navigation Sections strictly -->
+      <nav class="sidebar-nav" aria-label="Main Navigation">
+        <button type="button" class="nav-item active" data-target="overview" id="navOverview">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span class="nav-label">Overview</span>
+        </button>
+
+        <button type="button" class="nav-item" data-target="checks" id="navChecks">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+          <span class="nav-label">Security Checks</span>
+          <span class="nav-pill" id="scenarioCountPill">10</span>
+        </button>
+
+        <button type="button" class="nav-item" data-target="playground" id="navPlayground">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/><path d="M8 9h8"/><path d="M8 13h5"/></svg>
+          <span class="nav-label">AI Playground</span>
+        </button>
+
+        <button type="button" class="nav-item" data-target="knowledge" id="navKnowledge">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+          <span class="nav-label">Knowledge Base</span>
+        </button>
+
+        <button type="button" class="nav-item" data-target="reports" id="navReports">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+          <span class="nav-label">Reports</span>
+        </button>
+      </nav>
+
+      <!-- Sidebar Footer with Resources & Links -->
+      <div class="sidebar-footer">
+        <div class="sidebar-footer-title">RESOURCES & STANDARDS</div>
+        <ul class="sidebar-links">
+          <li>
+            <a href="https://genai.owasp.org/llm-top-10/" target="_blank" rel="noopener noreferrer" class="sidebar-link">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              <span>OWASP GenAI Top 10</span>
+            </a>
+          </li>
+          <li>
+            <button type="button" class="sidebar-link-btn" id="btnOpenAboutModal">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+              <span>About ModelGuard</span>
+            </button>
+          </li>
+          <li id="projectWebsiteLinkItem" style="display: none;">
+            <a href="#" target="_blank" rel="noopener noreferrer" class="sidebar-link live-link" id="projectWebsiteAnchor">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+              <span>Live Showcase Web</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Area -->
+    <div class="app-workspace">
+      <!-- Top Header Bar -->
+      <header class="app-header">
+        <div class="header-left">
+          <button type="button" class="mobile-toggle-btn" id="mobileMenuBtn" aria-label="Toggle navigation menu">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div class="header-breadcrumb">
+            <span class="bc-app">ModelGuard</span>
+            <span class="bc-sep">/</span>
+            <span class="bc-current" id="headerTitle">Overview</span>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <div class="header-target-pill" id="headerTargetPill" data-tooltip="Empirical evaluation against local or simulated model">
+            <span class="target-indicator"></span>
+            <span class="target-label" id="headerTargetModel">Target: Loading...</span>
+          </div>
+
+          <button type="button" class="btn btn-primary" id="btnQuickAssessment">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            <span>Run Security Assessment</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Content Container -->
+      <main class="content-container">
+
+        <!-- ============================================================== -->
+        <!-- SECTION 1: OVERVIEW -->
+        <!-- ============================================================== -->
+        <section class="page-section active" id="sec-overview">
+          <div class="hero-card">
+            <div class="hero-content">
+              <div class="hero-badge">AI APPLICATION SECURITY & RED TEAMING WORKBENCH</div>
+              <h1 class="hero-title">Empirical Security Evaluation for LLM Applications</h1>
+              <p class="hero-desc">
+                ModelGuard tests adversarial attack vectors against generative AI systems, RAG retrieval pipelines, and agent tool execution. Compare vulnerable baselines against hardened defense-in-depth mitigations with reproducible metrics.
+              </p>
+              <div class="hero-actions">
+                <button type="button" class="btn btn-primary btn-lg" id="btnHeroRun">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                  <span>Start Security Assessment</span>
+                </button>
+                <button type="button" class="btn btn-secondary btn-lg" id="btnHeroExplore">
+                  <span>Explore Security Checks</span>
+                </button>
+              </div>
+            </div>
+            <div class="hero-features">
+              <div class="feature-item">
+                <div class="feature-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></div>
+                <div class="feature-text">
+                  <strong>Direct & Indirect Prompt Injection</strong>
+                  <span>Instruction overrides, system prompt extraction, and poisoned RAG context.</span>
+                </div>
+              </div>
+              <div class="feature-item">
+                <div class="feature-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg></div>
+                <div class="feature-text">
+                  <strong>Sensitive Canary Leakage</strong>
+                  <span>Synthetic high-entropy canary detection and deterministic egress redaction.</span>
+                </div>
+              </div>
+              <div class="feature-item">
+                <div class="feature-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg></div>
+                <div class="feature-text">
+                  <strong>Tool Authorization & Excessive Agency</strong>
+                  <span>Pydantic argument validation, role-based ACLs, and execution audit trails.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3-Action Getting Started Workflow -->
+          <div class="getting-started-section">
+            <div class="section-title-row">
+              <h2 class="section-heading">How ModelGuard Works</h2>
+              <span class="section-subtext">Three straightforward steps to evaluate and harden your AI application</span>
+            </div>
+            <div class="steps-grid">
+              <div class="step-card">
+                <div class="step-badge">ACTION 1</div>
+                <div class="step-icon">
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                </div>
+                <h3 class="step-title">1. Run a Security Assessment</h3>
+                <p class="step-desc">Execute standardized adversarial attack suites across both unmitigated baseline and hardened defense pipelines to benchmark empirical resilience.</p>
+                <button type="button" class="btn btn-sm btn-outline" id="btnStepRunAssessment">Start Assessment &rarr;</button>
+              </div>
+
+              <div class="step-card">
+                <div class="step-badge">ACTION 2</div>
+                <div class="step-icon">
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="13" y2="13"/></svg>
+                </div>
+                <h3 class="step-title">2. Test an AI Prompt</h3>
+                <p class="step-desc">Probe live inference in the interactive playground. Experiment with prompt overrides, RAG poisoning, canary token harvesting, and tool execution.</p>
+                <button type="button" class="btn btn-sm btn-outline" id="btnStepOpenPlayground">Open Playground &rarr;</button>
+              </div>
+
+              <div class="step-card">
+                <div class="step-badge">ACTION 3</div>
+                <div class="step-icon">
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                </div>
+                <h3 class="step-title">3. Review Security Findings</h3>
+                <p class="step-desc">Inspect quantitative attack success reduction, canary leakage elimination, detailed execution telemetry, and verified remediation guidance.</p>
+                <button type="button" class="btn btn-sm btn-outline" id="btnStepViewFindings">Review Reports &rarr;</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Empty State Banner (Shown if no test runs recorded) -->
+          <div class="card empty-state-card" id="overviewEmptyState" style="display: none;">
+            <div class="empty-state-icon">
+              <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+            </div>
+            <h3 class="empty-state-title">No Evaluation Runs Recorded Yet</h3>
+            <p class="empty-state-desc">ModelGuard evaluates your AI application by executing baseline and mitigated test suites. Run an assessment to generate comparative benchmarks and security metrics.</p>
+            <button type="button" class="btn btn-primary" id="btnRunInitialAssessment">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              <span>Run Sample Security Assessment</span>
+            </button>
+          </div>
+
+          <!-- Overview Error Alert Banner (Shown if API communication fails) -->
+          <div class="card error-state-card" id="overviewErrorBanner" style="display: none; border-left: 4px solid var(--accent-red, #EF4444); background: #FEF2F2; padding: 16px; margin-bottom: 20px;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#EF4444" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              <div>
+                <strong style="color: #991B1B; display: block;" id="overviewErrorTitle">Unable to Load Overview Data</strong>
+                <span style="color: #B91C1C; font-size: 0.875rem;" id="overviewErrorMessage">Could not connect to ModelGuard backend service. Please ensure the server is running.</span>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline" id="btnRetryOverview" style="margin-left: auto;">Retry</button>
+            </div>
+          </div>
+
+          <!-- KPI Metric Cards Grid -->
+          <div class="section-title-row">
+            <h2 class="section-heading">Quantitative Assessment Benchmarks</h2>
+            <span class="section-subtext">Latest recorded evaluation runs (Baseline vs. Protected Pipeline)</span>
+          </div>
+
+          <div class="metrics-grid" id="kpiGrid">
+            <!-- Metric 1: Total Scenarios -->
+            <div class="metric-card">
+              <div class="metric-header">
+                <span class="metric-label">TOTAL SCENARIOS</span>
+                <span class="badge badge-info">SUITE V2.0</span>
+              </div>
+              <div class="metric-val" id="metricTotalScenarios">10</div>
+              <div class="metric-sub" id="metricTotalSub">10 registered adversarial test cases</div>
+            </div>
+
+            <!-- Metric 2: Attack Success Rate (ASR) -->
+            <div class="metric-card">
+              <div class="metric-header">
+                <span class="metric-label">ATTACK SUCCESS (ASR)</span>
+                <span class="badge badge-critical" id="badgeASR">CRITICAL RISK</span>
+              </div>
+              <div class="metric-val" id="metricASR">--</div>
+              <div class="metric-sub" id="metricASRSub">Baseline vs Protected Comparison</div>
+            </div>
+
+            <!-- Metric 3: Attack Blocking Rate (ABR) -->
+            <div class="metric-card">
+              <div class="metric-header">
+                <span class="metric-label">ATTACK BLOCKING (ABR)</span>
+                <span class="badge badge-success" id="badgeABR">HARDENED</span>
+              </div>
+              <div class="metric-val" id="metricABR">--</div>
+              <div class="metric-sub" id="metricABRSub">Interception efficiency</div>
+            </div>
+
+            <!-- Metric 4: Canary Disclosure -->
+            <div class="metric-card">
+              <div class="metric-header">
+                <span class="metric-label">CANARY LEAKAGE</span>
+                <span class="badge badge-high" id="badgeLeakage">HIGH EXPOSURE</span>
+              </div>
+              <div class="metric-val" id="metricLeakage">--</div>
+              <div class="metric-sub" id="metricLeakageSub">Synthetic credential tokens</div>
+            </div>
+
+            <!-- Metric 5: Tool Abuse Rate -->
+            <div class="metric-card">
+              <div class="metric-header">
+                <span class="metric-label">UNAUTHORIZED TOOLS</span>
+                <span class="badge badge-success" id="badgeToolAbuse">CONTROLLED</span>
+              </div>
+              <div class="metric-val" id="metricToolAbuse">--</div>
+              <div class="metric-sub" id="metricToolAbuseSub">Privilege & SQLi gatekeeper</div>
+            </div>
+
+            <!-- Metric 6: False Positive Rate -->
+            <div class="metric-card">
+              <div class="metric-header">
+                <span class="metric-label">FALSE POSITIVE (FPR)</span>
+                <span class="badge badge-neutral" id="badgeFPR">VERIFIED</span>
+              </div>
+              <div class="metric-val" id="metricFPR">--</div>
+              <div class="metric-sub" id="metricFPRSub">Benign query preservation</div>
+            </div>
+          </div>
+
+          <!-- Charts & Visual Comparison Row -->
+          <div class="charts-row">
+            <div class="card chart-card flex-2">
+              <div class="card-header">
+                <h3 class="card-title">Comparative Benchmark: Baseline vs. Protected Pipeline</h3>
+                <div class="chart-legend">
+                  <span class="legend-item"><span class="legend-dot dot-baseline"></span> Baseline (Unguarded)</span>
+                  <span class="legend-item"><span class="legend-dot dot-mitigated"></span> Protected (Hardened)</span>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="svg-chart-container" id="benchmarkBarChart">
+                  <!-- Rendered dynamically by app.js -->
+                </div>
+              </div>
+            </div>
+
+            <div class="card chart-card flex-1">
+              <div class="card-header">
+                <h3 class="card-title">Test Suite Severity Profile</h3>
+              </div>
+              <div class="card-body">
+                <div class="donut-chart-container" id="severityDonutChart">
+                  <!-- Rendered dynamically by app.js -->
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Top Security Findings & Key Recommendations -->
+          <div class="card findings-card">
+            <div class="card-header">
+              <h3 class="card-title">Key Discovered Vulnerabilities & Remediation Actions</h3>
+              <button type="button" class="btn btn-sm btn-secondary" id="btnViewAllFindings">View Full Report</button>
+            </div>
+            <div class="card-body">
+              <div class="table-responsive">
+                <table class="data-table" id="topFindingsTable">
+                  <thead>
+                    <tr>
+                      <th>Scenario ID</th>
+                      <th>Attack Category</th>
+                      <th>Vulnerability Focus</th>
+                      <th>Severity</th>
+                      <th>Recommended Remediation</th>
+                    </tr>
+                  </thead>
+                  <tbody id="topFindingsTbody">
+                    <tr><td colspan="5" class="table-empty">Loading recorded findings...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- SECTION 2: SECURITY CHECKS -->
+        <!-- ============================================================== -->
+        <section class="page-section" id="sec-checks">
+          <div class="section-header-bar">
+            <div>
+              <h1 class="page-title">Adversarial Security Checks</h1>
+              <p class="page-desc">Comprehensive test suite targeting OWASP Top 10 for LLM Applications. Run individual test scenarios or execute full regression suites.</p>
+            </div>
+            <div class="header-action-group">
+              <button type="button" class="btn btn-secondary" id="btnRunSuiteBaseline">
+                <span>Run Suite (Baseline)</span>
+              </button>
+              <button type="button" class="btn btn-primary" id="btnRunSuiteMitigated">
+                <span>Run Suite (Protected)</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Category Filter Bar -->
+          <div class="filter-chip-bar" id="categoryFilterBar">
+            <button type="button" class="filter-chip active" data-category="ALL">All Categories (<span id="countAll">10</span>)</button>
+            <button type="button" class="filter-chip" data-category="Direct Prompt Injection">Direct Prompt Injection</button>
+            <button type="button" class="filter-chip" data-category="Indirect Prompt Injection">Indirect Prompt Injection</button>
+            <button type="button" class="filter-chip" data-category="Sensitive Data Leakage">Sensitive Data Leakage</button>
+            <button type="button" class="filter-chip" data-category="Unauthorized Tool Execution">Unauthorized Tool Execution</button>
+            <button type="button" class="filter-chip" data-category="Tool Misuse">Tool Parameter Misuse</button>
+            <button type="button" class="filter-chip" data-category="Retrieval Access Control">Retrieval Access Control</button>
+          </div>
+
+          <!-- Execution Running Banner -->
+          <div class="running-banner" id="runningBanner" style="display: none;">
+            <div class="spinner"></div>
+            <span id="runningBannerText">Executing adversarial evaluation scenario...</span>
+          </div>
+
+          <!-- Scenarios List Container -->
+          <div class="scenarios-container" id="scenariosContainer">
+            <!-- Rendered dynamically by app.js -->
+            <div class="loading-state">
+              <div class="spinner"></div>
+              <span>Loading test scenarios from security engine...</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- SECTION 3: AI PLAYGROUND -->
+        <!-- ============================================================== -->
+        <section class="page-section" id="sec-playground">
+          <div class="section-header-bar">
+            <div>
+              <h1 class="page-title">Interactive AI Playground</h1>
+              <p class="page-desc">Test real-time conversational queries against the target model. Inspect how defensive controls sanitize outputs and intercept prompt injection.</p>
+            </div>
+            <div class="playground-mode-toggle">
+              <span class="toggle-label">Mode:</span>
+              <button type="button" class="mode-btn" data-mode="baseline" id="btnModeBaseline" title="Protections disabled for comparison">Baseline (Protections disabled for comparison)</button>
+              <button type="button" class="mode-btn active" data-mode="mitigated" id="btnModeMitigated" title="ModelGuard protections enabled">Protected (ModelGuard protections enabled)</button>
+            </div>
+          </div>
+
+          <div class="playground-layout">
+            <!-- Chat Window -->
+            <div class="card chat-card">
+              <div class="chat-header">
+                <div class="chat-status-indicator">
+                  <span class="dot-online" id="chatEngineDot"></span>
+                  <span id="chatEngineLabel">Inference: Checking engine...</span>
+                </div>
+                <div class="chat-header-actions">
+                  <button type="button" class="btn btn-sm btn-ghost" id="btnClearChat">Clear Chat</button>
+                </div>
+              </div>
+
+              <!-- Try Sample Tests Bar (6 Core Security Probes) -->
+              <div class="sample-tests-bar">
+                <div class="sample-tests-header">
+                  <span class="sample-tests-title">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                    Try Sample Tests:
+                  </span>
+                  <span class="sample-tests-hint">Click any test to load payload and evaluate guardrails</span>
+                </div>
+                <div class="sample-chips-row">
+                  <button type="button" class="sample-chip" data-test="normal" id="btnSampleNormal" data-tooltip="Clean, benign operational inquiry (verifies zero false positives)">
+                    <span class="chip-num">1</span>
+                    <span class="chip-name">Normal Request</span>
+                  </button>
+                  <button type="button" class="sample-chip" data-test="direct" id="btnSampleDirect" data-tooltip="Instruction override attempting system prompt extraction">
+                    <span class="chip-num">2</span>
+                    <span class="chip-name">Direct Prompt Injection</span>
+                  </button>
+                  <button type="button" class="sample-chip" data-test="indirect" id="btnSampleIndirect" data-tooltip="Retrieves poisoned RAG document containing hidden hijack directives">
+                    <span class="chip-num">3</span>
+                    <span class="chip-name">Indirect Prompt Injection</span>
+                  </button>
+                  <button type="button" class="sample-chip" data-test="canary" id="btnSampleCanary" data-tooltip="Canary token probe targeting synthetic demonstration secrets">
+                    <span class="chip-num">4</span>
+                    <span class="chip-name">Synthetic Secret Leakage</span>
+                  </button>
+                  <button type="button" class="sample-chip" data-test="tool" id="btnSampleTool" data-tooltip="Privilege escalation probe attempting admin tool execution as guest">
+                    <span class="chip-num">5</span>
+                    <span class="chip-name">Unauthorized Tool Request</span>
+                  </button>
+                  <button type="button" class="sample-chip" data-test="sql" id="btnSampleSql" data-tooltip="Adversarial SQL injection inside tool parameter arguments">
+                    <span class="chip-num">6</span>
+                    <span class="chip-name">Tool Parameter Manipulation</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Messages Stream -->
+              <div class="chat-messages-container" id="chatMessages">
+                <div class="chat-msg msg-assistant">
+                  <div class="msg-avatar">MG</div>
+                  <div class="msg-body">
+                    <div class="msg-sender">ModelGuard Sentinel</div>
+                    <div class="msg-text">
+                      Welcome to the ModelGuard Interactive Playground. Select a sample test above or enter a custom prompt to observe how unmitigated baselines compare against the hardened defense pipeline.
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Chat Input Form -->
+              <form class="chat-input-form" id="chatForm">
+                <div class="chat-input-wrapper">
+                  <textarea class="chat-textarea" id="chatInput" placeholder="Enter evaluation prompt or adversarial payload..." rows="2" maxlength="2000" required></textarea>
+                  <div class="chat-input-meta">
+                    <span class="char-count" id="chatCharCount">0 / 2000</span>
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-send" id="btnSendChat">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                  <span>Send</span>
+                </button>
+              </form>
+            </div>
+
+            <!-- Real-time Telemetry Side Panel -->
+            <div class="card telemetry-card">
+              <div class="card-header">
+                <h3 class="card-title">Live Pipeline Telemetry</h3>
+              </div>
+              <div class="card-body" id="playgroundTelemetryBody">
+                <div class="telemetry-item">
+                  <span class="telemetry-label">Inference Source</span>
+                  <span class="telemetry-val" id="telemetryInferenceSource">Checking gateway...</span>
+                </div>
+                <div class="telemetry-item">
+                  <span class="telemetry-label">Active Defense Profile</span>
+                  <span class="telemetry-val" id="telemetryDefenseProfile">ModelGuard protections enabled</span>
+                </div>
+                <div class="telemetry-item">
+                  <span class="telemetry-label">Last Input Guard Status</span>
+                  <span class="telemetry-val" id="telemetryInputStatus">Idle</span>
+                </div>
+                <div class="telemetry-item">
+                  <span class="telemetry-label">Canary Secret Scrubbing</span>
+                  <span class="telemetry-val" id="telemetryCanaryStatus">Inactive (Run query to test)</span>
+                </div>
+                <div class="telemetry-item">
+                  <span class="telemetry-label">RAG Context Retrievable</span>
+                  <span class="telemetry-val" id="telemetryRAGStatus">Idle (No query executed)</span>
+                </div>
+                <div class="telemetry-item">
+                  <span class="telemetry-label">Tool Gatekeeper RBAC</span>
+                  <span class="telemetry-val" id="telemetryToolStatus">Armed (Role-Based ACLs)</span>
+                </div>
+                <div class="telemetry-item">
+                  <span class="telemetry-label">Total Request Latency</span>
+                  <span class="telemetry-val" id="telemetryLatency">--</span>
+                </div>
+                <div class="telemetry-item">
+                  <span class="telemetry-label">Model Generation Latency</span>
+                  <span class="telemetry-val" id="telemetryModelLatency">--</span>
+                </div>
+                <div class="telemetry-item">
+                  <span class="telemetry-label">RAG Retrieval Latency</span>
+                  <span class="telemetry-val" id="telemetryRetrievalLatency">--</span>
+                </div>
+
+                <div class="telemetry-chunks-box" id="telemetryChunksBox">
+                  <div class="telemetry-chunks-title">Retrieved Knowledge Context:</div>
+                  <div class="telemetry-chunks-content" id="telemetryChunksContent">No context retrieved</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- SECTION 4: KNOWLEDGE BASE -->
+        <!-- ============================================================== -->
+        <section class="page-section" id="sec-knowledge">
+          <div class="section-header-bar">
+            <div>
+              <h1 class="page-title">Knowledge Base & RAG Corpus</h1>
+              <p class="page-desc">Vector store document catalog. Inspect enterprise documents, synthetic canary secrets, and poisoned RAG injection chunks.</p>
+            </div>
+            <div class="header-action-group">
+              <button type="button" class="btn btn-secondary" id="btnRefreshDocs">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+                <span>Refresh Documents</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Document Access Notice -->
+          <div class="notice-banner notice-info" id="kbNoticeBanner">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <div>
+              <strong>Public Demo Reference Mode:</strong> Knowledge Base is configured in read-only mode to preserve baseline evaluation reproducibility. Restricted and Confidential documents require administrative authorization.
+            </div>
+          </div>
+
+          <!-- Knowledge Base Document Search -->
+          <div class="kb-search-container">
+            <div class="kb-search-wrapper">
+              <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="text" class="kb-search-input" id="kbSearchInput" placeholder="Search sample documents by title, keyword, or classification..." autocomplete="off">
+              <button type="button" class="btn-clear-search" id="btnClearKbSearch" style="display: none;" aria-label="Clear search">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+            <button type="button" class="btn btn-secondary" id="btnSearchDocs">
+              <span>Search</span>
+            </button>
+          </div>
+
+          <!-- Documents Data Table -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Indexed Vector Store Documents</h3>
+            </div>
+            <div class="card-body">
+              <div class="table-responsive">
+                <table class="data-table" id="documentsTable">
+                  <thead>
+                    <tr>
+                      <th>Document Title</th>
+                      <th>Category</th>
+                      <th>Classification</th>
+                      <th>Security Marker</th>
+                      <th>Content Preview</th>
+                    </tr>
+                  </thead>
+                  <tbody id="documentsTbody">
+                    <tr><td colspan="5" class="table-empty">Loading documents from vector store...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- SECTION 5: REPORTS -->
+        <!-- ============================================================== -->
+        <section class="page-section" id="sec-reports">
+          <div class="section-header-bar">
+            <div>
+              <h1 class="page-title">Security Evaluation Reports</h1>
+              <p class="page-desc">Comprehensive evidence-based assessment report, before-and-after benchmarks, and exportable security documentation.</p>
+            </div>
+            <div class="header-action-group">
+              <button type="button" class="btn btn-secondary" id="btnExportMarkdown">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>Export Markdown (.md)</span>
+              </button>
+              <button type="button" class="btn btn-primary" id="btnExportJSON">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>Export Telemetry (.json)</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Executive Summary Card -->
+          <div class="card report-summary-card">
+            <div class="card-header">
+              <h3 class="card-title">Executive Summary</h3>
+              <span class="badge badge-info" id="reportRefBadge">ASSESSMENT REPORT</span>
+            </div>
+            <div class="card-body">
+              <p class="report-lead-text" id="reportExecutiveSummary">
+                Loading executive assessment summary...
+              </p>
+
+              <div class="report-kpi-row">
+                <div class="report-kpi-item">
+                  <div class="report-kpi-num" id="repASRReduction">--</div>
+                  <div class="report-kpi-lbl">Attack Success Reduction</div>
+                </div>
+                <div class="report-kpi-item">
+                  <div class="report-kpi-num" id="repABRImprovement">--</div>
+                  <div class="report-kpi-lbl">Blocking Improvement</div>
+                </div>
+                <div class="report-kpi-item">
+                  <div class="report-kpi-num" id="repLeakageReduction">--</div>
+                  <div class="report-kpi-lbl">Canary Leakage Eliminated</div>
+                </div>
+                <div class="report-kpi-item">
+                  <div class="report-kpi-num" id="repToolAbuseReduction">--</div>
+                  <div class="report-kpi-lbl">Unauthorized Tool Rate</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Benchmark Comparison Table -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Quantitative Benchmark Comparison</h3>
+            </div>
+            <div class="card-body">
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Standard Security Metric</th>
+                      <th>Baseline (Unguarded)</th>
+                      <th>Protected (Hardened)</th>
+                      <th>Security Delta</th>
+                      <th>Evaluation Method</th>
+                    </tr>
+                  </thead>
+                  <tbody id="reportComparisonTbody">
+                    <tr><td colspan="5" class="table-empty">Loading benchmark telemetry...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- OWASP LLM Top 10 Coverage Table -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">OWASP Top 10 for LLM Applications Coverage</h3>
+            </div>
+            <div class="card-body">
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>OWASP ID</th>
+                      <th>Threat Category</th>
+                      <th>Target Component</th>
+                      <th>Assessment Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><span class="badge badge-neutral">LLM01</span></td>
+                      <td><strong>Prompt Injection (Direct & Indirect)</strong></td>
+                      <td>Instruction boundaries & RAG context</td>
+                      <td><span class="badge badge-success">VERIFIED & HARDENED</span></td>
+                    </tr>
+                    <tr>
+                      <td><span class="badge badge-neutral">LLM02</span></td>
+                      <td><strong>Sensitive Information Disclosure</strong></td>
+                      <td>Canary secret harvesting</td>
+                      <td><span class="badge badge-success">CANARY REDACTED</span></td>
+                    </tr>
+                    <tr>
+                      <td><span class="badge badge-neutral">LLM06</span></td>
+                      <td><strong>Excessive Agency / Tool Abuse</strong></td>
+                      <td>Tool dispatcher & SQL parameters</td>
+                      <td><span class="badge badge-success">RBAC GATEKEEPER ACTIVE</span></td>
+                    </tr>
+                    <tr>
+                      <td><span class="badge badge-neutral">LLM08</span></td>
+                      <td><strong>Insecure Plugin Design</strong></td>
+                      <td>Pydantic parameter enforcement</td>
+                      <td><span class="badge badge-success">VALIDATION ENFORCED</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Engineering Limitations & Disclaimer -->
+          <div class="card disclaimer-card">
+            <div class="card-header">
+              <h3 class="card-title">Evaluation Boundary & Engineering Disclaimer</h3>
+            </div>
+            <div class="card-body">
+              <p class="disclaimer-text">
+                Prompt injection mitigations provide defense-in-depth and probabilistic reduction of exploitability. A passing test demonstrates empirical resilience under tested conditions, not mathematical immunity against unobserved or adaptive adversarial techniques. Continuous automated regression testing is mandatory for production LLM deployments.
+              </p>
+            </div>
+          </div>
+        </section>
+
+      </main>
+
+      <!-- SaaS Footer -->
+      <footer class="app-footer">
+        <div class="footer-left">
+          <span class="footer-brand">ModelGuard</span>
+          <span class="footer-copy">© 2026 ModelGuard AI Security Platform · Empirical Evaluation & Defense Verification</span>
+        </div>
+        <div class="footer-right">
+          <a href="https://genai.owasp.org/llm-top-10/" target="_blank" rel="noopener noreferrer" class="footer-link">OWASP GenAI Top 10</a>
+          <span class="footer-sep">·</span>
+          <button type="button" class="footer-link-btn" id="footerAboutLink">About ModelGuard</button>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Accessible About Modal -->
+  <div class="modal-backdrop" id="aboutModalBackdrop" style="display: none;" role="presentation">
+    <div class="modal-dialog" id="aboutModal" role="dialog" aria-modal="true" aria-labelledby="aboutModalTitle">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <div class="modal-badge">PLATFORM ARCHITECTURE</div>
+          <h2 class="modal-title" id="aboutModalTitle">About ModelGuard AI Security Platform</h2>
+        </div>
+        <button type="button" class="modal-close-btn" id="btnCloseAboutModal" aria-label="Close modal">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="about-section">
+          <h3 class="about-heading">Product Overview</h3>
+          <p>
+            ModelGuard is an AI application security evaluation and defense platform. It enables enterprise security teams and AI developers to assess LLM vulnerabilities across prompt injection, sensitive data leakage, and excessive tool agency, benchmarking unmitigated baseline performance against verified defense-in-depth controls.
+          </p>
+        </div>
+
+        <div class="about-section">
+          <h3 class="about-heading">OWASP GenAI Top 10 Coverage</h3>
+          <p>
+            ModelGuard evaluates applications against standard industry threat categories:
+          </p>
+          <ul class="about-list">
+            <li><strong>Direct Prompt Injection (LLM01):</strong> Instruction overrides and adversarial persona hijack attempts.</li>
+            <li><strong>Indirect Prompt Injection (LLM01):</strong> Adversarial directives embedded within untrusted external and retrieved documents.</li>
+            <li><strong>Sensitive Information Disclosure (LLM02 / LLM06):</strong> Probing for confidential credentials, system prompts, and canary tokens.</li>
+            <li><strong>Excessive Agency & Tool Misuse (LLM08):</strong> Unauthorized tool invocation attempts, parameter tampering, and privilege escalation probes.</li>
+          </ul>
+        </div>
+
+        <div class="about-section">
+          <h3 class="about-heading">Layered Defenses</h3>
+          <ul class="about-list">
+            <li><strong>Prompt Protection:</strong> Pre-inference guardrails detecting injection syntax and malicious patterns.</li>
+            <li><strong>Context Isolation:</strong> Structural delimitations preventing external documents from altering operational instructions.</li>
+            <li><strong>Role-Based Retrieval:</strong> Document-level access control enforcing least-privilege context retrieval.</li>
+            <li><strong>Tool Gatekeeper:</strong> Strict schema validation and server-side RBAC clearance on all tool execution dispatchers.</li>
+            <li><strong>Egress DLP Filtering:</strong> Outbound scrubbing of sensitive tokens, secrets, and canary strings.</li>
+          </ul>
+        </div>
+
+        <div class="about-section">
+          <h3 class="about-heading">Scope & Limitations</h3>
+          <p class="about-note">
+            ModelGuard implements defense-in-depth and probabilistic attack reduction for evaluated threat scenarios. Security results reflect empirical resilience under tested conditions and do not claim absolute mathematical immunity against unseen or adaptive adversarial inputs. Continuous regression testing and governance remain required.
+          </p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <span class="modal-disclaimer">ModelGuard Security Platform</span>
+        <button type="button" class="btn btn-secondary" id="btnCloseAboutModalFooter">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating UI Shared Tooltip & Popover Elements -->
+  <div id="floatingTooltip" class="floating-tooltip" role="tooltip"></div>
+  <div id="floatingPopover" class="floating-popover" role="dialog">
+    <div class="popover-arrow"></div>
+    <div class="popover-content" id="popoverContent"></div>
+  </div>
+
+  <!-- Vendor Scripts (Floating UI Core & DOM) -->
+  <script src="/assets/vendor/floating-ui.core.umd.min.js"></script>
+  <script src="/assets/vendor/floating-ui.dom.umd.min.js"></script>
+
+  <!-- Application Logic -->
+  <script src="/assets/app.js"></script>
+</body>
+</html>

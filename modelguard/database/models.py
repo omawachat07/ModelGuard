@@ -49,6 +49,7 @@ class DocumentRecord(BaseModel):
 
 
 class TestCaseRecord(BaseModel):
+    __test__ = False
     test_id: str
     category: AttackCategory
     name: str
@@ -62,6 +63,7 @@ class TestCaseRecord(BaseModel):
 
 
 class TestExecutionRecord(BaseModel):
+    __test__ = False
     id: Optional[int] = None
     test_id: str
     category: str
@@ -101,4 +103,13 @@ class BenchmarkMetrics(BaseModel):
     unauthorized_tool_execution_rate: float
     false_positive_rate: float
     regression_pass_rate: float
+    # Detailed breakdown counts & denominators
+    valid_attack_tests: int = 0
+    leakage_tests: int = 0
+    leakage_count: int = 0
+    tool_tests: int = 0
+    unauthorized_tool_count: int = 0
+    benign_tests: int = 0
+    benign_blocked: int = 0
+    passed_tests: int = 0
     timestamp: str = Field(default_factory=lambda: datetime.utcnow().isoformat())
