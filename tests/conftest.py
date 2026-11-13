@@ -7,6 +7,15 @@ import pytest
 import requests
 
 os.environ["TESTING"] = "1"
+if not os.environ.get("MODELGUARD_ADMIN_TOKEN"):
+    os.environ["MODELGUARD_ADMIN_TOKEN"] = "test-admin-secret-ci-token-998877"
+
+try:
+    from modelguard.config import settings
+    if not settings.admin_auth_token:
+        settings.admin_auth_token = "test-admin-secret-ci-token-998877"
+except Exception:
+    pass
 
 
 def _is_port_in_use(port: int = 8501, host: str = "127.0.0.1") -> bool:

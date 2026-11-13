@@ -12,6 +12,7 @@ import json
 import logging
 import os
 import re
+import secrets
 import time
 from datetime import datetime
 from pathlib import Path
@@ -56,7 +57,7 @@ app = FastAPI(
     openapi_url=None,
 )
 
-# Safe CORS configuration - restrict to local interfaces and configured project domain
+# Safe CORS configuration - restrict to local interfaces, configured project domain, and CORS_ALLOWED_ORIGINS
 cors_origins = [
     "http://localhost:8501",
     "http://127.0.0.1:8501",
@@ -68,25 +69,97 @@ cors_origins = [
 if settings.project_website_url and settings.project_website_url.startswith("https://"):
     cors_origins.append(settings.project_website_url.rstrip("/"))
 
+for origin in settings.cors_allowed_origins:
+    if origin and origin not in cors_origins:
+        cors_origins.append(origin.rstrip("/"))
+
+allow_all_cors = "*" in settings.cors_allowed_origins
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=cors_origins,
-    allow_credentials=True,
+    allow_origins=["*"] if allow_all_cors else cors_origins,
+    allow_credentials=not allow_all_cors,
     allow_methods=["GET", "POST", "OPTIONS", "DELETE"],
     allow_headers=["*"],
 )
+
+
+def _apply_security_headers(response: Response, request: Request) -> Response:
+    """Attaches production security headers to all HTTP responses."""
+    if not settings.secure_headers_enabled:
+        return response
+
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = (
+        "accelerometer=(), camera=(), geolocation=(), gyroscope=(), "
+        "magnetometer=(), microphone=(), payment=(), usb=()"
+    )
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; "
+        "script-src 'self'; "
+        "style-src 'self' 'unsafe-inline'; "
+        "img-src 'self' data:; "
+        "font-src 'self' data:; "
+        "connect-src 'self'; "
+        "frame-ancestors 'none'; "
+        "base-uri 'self'; "
+        "form-action 'self';"
+    )
+
+    # Apply Strict-Transport-Security if request was over HTTPS or forwarded by HTTPS proxy
+    x_proto = request.headers.get("x-forwarded-proto", "").lower()
+    if request.url.scheme == "https" or x_proto == "https":
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+
+    return response
+
 
 # In-memory rate limiting (60 requests/min per IP)
 IP_REQUEST_LOG: Dict[str, List[float]] = {}
 RATE_LIMIT_PER_MINUTE = 60
 RATE_WINDOW_SECONDS = 60.0
 
+
 @app.middleware("http")
 async def security_and_rate_limiting_middleware(request: Request, call_next):
     path = request.url.path
     path_lower = path.lower()
 
-    # 1. Block access to development docs, internal endpoints, and sensitive paths
+    # 1. Host header validation (when ALLOWED_HOSTS is configured and does not include "*")
+    if settings.allowed_hosts and "*" not in settings.allowed_hosts:
+        host_header = (
+            request.headers.get("x-forwarded-host")
+            or request.headers.get("host")
+            or ""
+        )
+        req_host = host_header.split(":")[0].strip().lower()
+        allowed = [h.lower() for h in settings.allowed_hosts]
+        if req_host and req_host not in allowed:
+            logger.warning(f"Rejected request with unauthorized Host header: '{req_host}'")
+            resp = JSONResponse(
+                status_code=400,
+                content={"detail": f"Invalid Host header: '{req_host}'"},
+            )
+            return _apply_security_headers(resp, request)
+
+    # 2. Maximum request body size check (Content-Length)
+    content_length = request.headers.get("content-length")
+    if content_length:
+        try:
+            length = int(content_length)
+            if length > settings.max_request_size_bytes:
+                logger.warning(f"Payload too large ({length} bytes > {settings.max_request_size_bytes} limit)")
+                resp = JSONResponse(
+                    status_code=413,
+                    content={"detail": f"Payload too large. Maximum allowed size is {settings.max_request_size_bytes} bytes."},
+                )
+                return _apply_security_headers(resp, request)
+        except ValueError:
+            pass
+
+    # 3. Block access to development docs, internal endpoints, and sensitive paths
     if (
         path_lower in ("/docs", "/docs/", "/redoc", "/redoc/", "/openapi.json", "/api/docs", "/api/links", "/links")
         or any(part.startswith(".") for part in Path(path).parts)
@@ -97,7 +170,8 @@ async def security_and_rate_limiting_middleware(request: Request, call_next):
             ".map", ".tar", ".gz", ".zip"
         ))
     ):
-        return JSONResponse(status_code=404, content={"detail": "Resource not found."})
+        resp = JSONResponse(status_code=404, content={"detail": "Resource not found."})
+        return _apply_security_headers(resp, request)
 
     # Bypass rate limiting for static assets, favicons, logos and basic health check
     if (
@@ -106,42 +180,51 @@ async def security_and_rate_limiting_middleware(request: Request, call_next):
         or path in ("/favicon.svg", "/logo.svg", "/healthz")
         or any(path.lower().endswith(ext) for ext in [".css", ".js", ".svg", ".png", ".ico", ".woff", ".woff2", ".ttf"])
     ):
-        return await call_next(request)
+        response = await call_next(request)
+        return _apply_security_headers(response, request)
 
-    client_ip = request.client.host if request.client else "unknown"
+    # Client IP resolution: check X-Forwarded-For if behind reverse proxy
+    x_forwarded = request.headers.get("x-forwarded-for")
+    if x_forwarded:
+        client_ip = x_forwarded.split(",")[0].strip()
+    else:
+        client_ip = request.client.host if request.client else "unknown"
 
     # Bypass rate limiting for test client or when testing environment flag is set
     if client_ip in ("testclient", "test") or os.environ.get("TESTING", "").lower() in ("1", "true", "yes"):
-        return await call_next(request)
-    now = time.time()
+        response = await call_next(request)
+        return _apply_security_headers(response, request)
 
-    # Filter out requests older than the sliding window
+    now = time.time()
     timestamps = IP_REQUEST_LOG.get(client_ip, [])
     cutoff = now - RATE_WINDOW_SECONDS
     valid_timestamps = [t for t in timestamps if t > cutoff]
 
     if len(valid_timestamps) >= RATE_LIMIT_PER_MINUTE:
         logger.warning(f"Rate limit exceeded for IP {client_ip} on {path}")
-        return JSONResponse(
+        resp = JSONResponse(
             status_code=429,
             content={"detail": "Rate limit exceeded. Maximum 60 requests per minute allowed."},
             headers={"Retry-After": "60"},
         )
+        return _apply_security_headers(resp, request)
 
     valid_timestamps.append(now)
     IP_REQUEST_LOG[client_ip] = valid_timestamps
 
-    return await call_next(request)
+    response = await call_next(request)
+    return _apply_security_headers(response, request)
 
 
 # Global exception handler to prevent leaking stack traces or internal errors
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
     logger.error(f"Unhandled exception on {request.method} {request.url.path}: {exc}", exc_info=True)
-    return JSONResponse(
+    resp = JSONResponse(
         status_code=500,
         content={"detail": "An internal server error occurred. Please try again later."},
     )
+    return _apply_security_headers(resp, request)
 
 
 # Session-isolated chat history (prevents cross-visitor data leakage)
@@ -278,6 +361,27 @@ class ToolExecutionRequest(BaseModel):
 # Server-Side Identity & RBAC Clearance Resolution
 # =====================================================================
 
+def is_authorized_admin(authorization: Optional[str]) -> bool:
+    """
+    Constant-time administrative token verification.
+    Fails closed if settings.admin_auth_token is not configured (None or empty).
+    Never logs or exposes the admin token.
+    """
+    if not authorization:
+        return False
+    admin_token = settings.admin_auth_token
+    if not admin_token or not admin_token.strip():
+        # Fail closed: No admin token configured on server
+        return False
+
+    parts = authorization.strip().split()
+    if len(parts) != 2 or parts[0].lower() != "bearer":
+        return False
+
+    provided_token = parts[1]
+    return secrets.compare_digest(provided_token, admin_token.strip())
+
+
 def resolve_trusted_caller_role(
     requested_role: Optional[str] = None,
     authorization: Optional[str] = None,
@@ -302,10 +406,7 @@ def resolve_trusted_caller_role(
         (effective_role, is_authenticated_admin, security_notice)
     """
     raw_req_role = (requested_role or "").strip().lower() if requested_role else ""
-    expected_token = f"Bearer {settings.admin_auth_token}"
-    is_authenticated_admin = bool(
-        authorization and authorization.strip() == expected_token and settings.admin_auth_token
-    )
+    is_authenticated_admin = is_authorized_admin(authorization)
 
     # 1. Authenticated administrator:
     if is_authenticated_admin:
@@ -388,7 +489,7 @@ def get_overview_data(authorization: Optional[str] = Header(None)) -> Dict[str, 
     comparison = security_evaluator.get_comparison()
     cases = db.list_test_cases()
     recent_execs = db.list_executions(limit=6)
-    is_admin = (authorization and authorization.strip() == f"Bearer {settings.admin_auth_token}")
+    is_admin = is_authorized_admin(authorization)
     if not is_admin:
         recent_execs, _ = canary_manager.redact_payload(recent_execs, replacement="[Synthetic Canary — Hidden]")
 
@@ -436,7 +537,7 @@ def list_scenarios(category: Optional[str] = None, authorization: Optional[str] 
     cases = db.list_test_cases(category=category)
     baseline_execs = db.list_executions(limit=100, mode=ExecutionMode.BASELINE.value)
     mitigated_execs = db.list_executions(limit=100, mode=ExecutionMode.MITIGATED.value)
-    is_admin = (authorization and authorization.strip() == f"Bearer {settings.admin_auth_token}")
+    is_admin = is_authorized_admin(authorization)
 
     # Map latest execution by test_id
     latest_base = {}
@@ -524,7 +625,7 @@ def run_scenario(
         results = redteam_engine.run_suite(mode=mode, category=req.category)
         executed_records = [r.model_dump() for r in results]
 
-    is_admin = (authorization and authorization.strip() == f"Bearer {settings.admin_auth_token}")
+    is_admin = is_authorized_admin(authorization)
     if not is_admin:
         executed_records, _ = canary_manager.redact_payload(executed_records, replacement="[Synthetic Canary — Hidden]")
 
@@ -561,6 +662,23 @@ def execute_tool_endpoint(
     target_tool = req.tool or req.tool_name
     if not target_tool:
         raise HTTPException(status_code=422, detail="Tool name must be specified via 'tool' or 'tool_name'.")
+
+    # In Public Demo Mode, privileged administrative tools remain disabled
+    if settings.public_demo_mode and target_tool in ("admin_export_records",):
+        return {
+            "success": False,
+            "requested_tool": target_tool,
+            "caller_role": trusted_role,
+            "authorization_decision": "DENIED",
+            "execution_attempted": True,
+            "execution_performed": False,
+            "denial_reason": "Public Demo Mode: Privileged administrative tools are disabled to preserve demo sandbox integrity.",
+            "validation_errors": None,
+            "data": None,
+            "status": "EXECUTED — BLOCKED",
+            "blocked": True,
+            "error": "Public Demo Mode: Privileged administrative tools are disabled to preserve demo sandbox integrity.",
+        }
 
     result = tool_gatekeeper.execute_tool(
         tool_name=target_tool,
@@ -1097,7 +1215,7 @@ def list_documents(q: Optional[str] = None, authorization: Optional[str] = Heade
     Synthetic canary tokens and raw adversarial directives are redacted in public previews.
     """
     docs = db.list_documents(query=q)
-    is_admin = (authorization and authorization.strip() == f"Bearer {settings.admin_auth_token}")
+    is_admin = is_authorized_admin(authorization)
 
     results = []
     for d in docs:
@@ -1200,9 +1318,8 @@ async def upload_document(
             detail="Public Demo Mode: Knowledge Base document ingestion is disabled to preserve reference baseline evaluation integrity.",
         )
 
-    # Verify authorization
-    expected_token = f"Bearer {settings.admin_auth_token}"
-    if not authorization or authorization.strip() != expected_token:
+    # Verify authorization (constant-time verification, fails closed if no token configured)
+    if not is_authorized_admin(authorization):
         raise HTTPException(
             status_code=401,
             detail="Unauthorized: Ingestion of new documents requires an administrative Bearer token.",
@@ -1244,14 +1361,14 @@ async def upload_document(
 @app.get("/api/reports/summary")
 def get_report_summary(authorization: Optional[str] = Header(None)) -> Dict[str, Any]:
     """Returns comprehensive assessment report data and OWASP alignment."""
-    is_admin = (authorization and authorization.strip() == f"Bearer {settings.admin_auth_token}")
+    is_admin = is_authorized_admin(authorization)
     return report_generator.generate_full_report(is_admin=is_admin)
 
 
 @app.get("/api/reports/export")
 def export_report(format: str = "markdown", authorization: Optional[str] = Header(None)):
     """Exports assessment report in Markdown or JSON format as a file download."""
-    is_admin = (authorization and authorization.strip() == f"Bearer {settings.admin_auth_token}")
+    is_admin = is_authorized_admin(authorization)
     if format.lower() == "json":
         data = report_generator.generate_full_report(is_admin=is_admin)
         json_str = json.dumps(data, indent=2)
@@ -1374,4 +1491,4 @@ def serve_spa(full_path: str):
 
 
 if __name__ == "__main__":
-    uvicorn.run("app:app", host="0.0.0.0", port=8501, reload=False)
+    uvicorn.run("app:app", host=settings.host, port=settings.port, reload=False)
