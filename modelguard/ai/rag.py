@@ -161,9 +161,6 @@ class RAGEngine:
                     logger.debug(f"Filtering out chunk for doc_id {chunk_doc_id} pending deletion.")
                     continue
 
-                if dist is not None and dist > self.relevance_distance_threshold:
-                    continue
-
                 title = meta.get("title", "").lower()
                 doc_lower = doc_text.lower()
                 combined_text = f"{title} {doc_lower}"
@@ -180,9 +177,14 @@ class RAGEngine:
                 # Additional weight if keywords match the document title
                 title_matches = sum(1 for kw in query_keywords if kw in title)
 
-                # Apply lexical overlap boost to vector distance for hybrid ranking
+                # Apply lexical overlap boost to vector distance for hybrid ranking.
+                # Apply the relevance threshold AFTER lexical scoring so relevant chunks
+                # are not discarded solely because offline fallback embeddings are noisy.
                 lexical_boost = (0.25 * match_count) + (0.35 * title_matches)
                 effective_dist = max(0.0, (dist if dist is not None else 1.0) - lexical_boost)
+
+                if effective_dist > self.relevance_distance_threshold:
+                    continue
 
                 scored_items.append((effective_dist, {
                     "content": doc_text,
