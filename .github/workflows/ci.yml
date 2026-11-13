@@ -4,35 +4,56 @@ on:
   push:
     branches:
       - master
+      - main
       - 'feature/**'
       - webapp-no-streamlit
   pull_request:
     branches:
       - master
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
+    name: Test (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: ${{ matrix.python-version }}
           cache: pip
+
       - name: Install dependencies
         run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-          pip install -r requirements-dev.txt
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install -r requirements.txt
+          python -m pip install -r requirements-dev.txt
+
       - name: Install Playwright browsers
         run: |
           python -m playwright install --with-deps chromium
-      - name: Python compilation check
-        run: |
-          python -m compileall app.py modelguard tests
+
+      - name: Compile application and tests
+        run: python -m compileall app.py modelguard tests
+
       - name: Run automated test suite
-        run: |
-          python -m pytest -v
+        run: python -m pytest -v
         env:
           TESTING: "1"
           ALLOW_MOCK_INFERENCE_FALLBACK: "true"

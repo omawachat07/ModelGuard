@@ -92,9 +92,9 @@ Targeting an enterprise Retrieval-Augmented Generation (RAG) chatbot and its con
 - [Ollama](https://ollama.com/) running locally (optional; resilient simulation engine activates if offline)
 - Git
 
-### 1. Set Up Environment
+### 1. Clone & Set Up Environment
 ```bash
-# Navigate to project directory
+git clone https://github.com/omawachat07/ModelGuard.git
 cd ModelGuard
 
 # Create and activate virtual environment
