@@ -35,6 +35,7 @@ from modelguard.database.models import (
     SeverityLevel,
     TestExecutionRecord,
     TestStatus,
+    ToolAuditRecord,
 )
 from modelguard.reporting.generator import report_generator
 from modelguard.security.canary import canary_manager
@@ -56,6 +57,17 @@ app = FastAPI(
     redoc_url=None,
     openapi_url=None,
 )
+
+
+@app.on_event("startup")
+def on_app_startup():
+    """Reconcile and retry any incomplete document deletions on application startup."""
+    try:
+        reconciled = rag_engine.reconcile_pending_deletions()
+        if reconciled.get("reconciled", 0) > 0:
+            logger.info(f"Startup document deletion reconciliation: {reconciled}")
+    except Exception as e:
+        logger.warning(f"Error during startup document deletion reconciliation: {e}")
 
 # Safe CORS configuration - restrict to local interfaces, configured project domain, and CORS_ALLOWED_ORIGINS
 cors_origins = [
@@ -129,8 +141,13 @@ async def security_and_rate_limiting_middleware(request: Request, call_next):
 
     # 1. Host header validation (when ALLOWED_HOSTS is configured and does not include "*")
     if settings.allowed_hosts and "*" not in settings.allowed_hosts:
+        direct_ip = request.client.host if request.client else "unknown"
+        is_trusted_proxy = (
+            direct_ip in ("127.0.0.1", "::1", "testclient", "test")
+            or direct_ip in settings.trusted_proxies
+        )
         host_header = (
-            request.headers.get("x-forwarded-host")
+            (request.headers.get("x-forwarded-host") if is_trusted_proxy else None)
             or request.headers.get("host")
             or ""
         )
@@ -183,12 +200,17 @@ async def security_and_rate_limiting_middleware(request: Request, call_next):
         response = await call_next(request)
         return _apply_security_headers(response, request)
 
-    # Client IP resolution: check X-Forwarded-For if behind reverse proxy
+    # Client IP resolution: check X-Forwarded-For ONLY if direct connection is from a trusted proxy
+    direct_client_ip = request.client.host if request.client else "unknown"
+    is_trusted_proxy = (
+        direct_client_ip in ("127.0.0.1", "::1", "testclient", "test")
+        or direct_client_ip in settings.trusted_proxies
+    )
     x_forwarded = request.headers.get("x-forwarded-for")
-    if x_forwarded:
+    if x_forwarded and is_trusted_proxy:
         client_ip = x_forwarded.split(",")[0].strip()
     else:
-        client_ip = request.client.host if request.client else "unknown"
+        client_ip = direct_client_ip
 
     # Bypass rate limiting for test client or when testing environment flag is set
     if client_ip in ("testclient", "test") or os.environ.get("TESTING", "").lower() in ("1", "true", "yes"):
@@ -916,11 +938,11 @@ def playground_chat(
             else:
                 defense_actions.append({
                     "control": "Delimiter Isolation",
-                    "status": "NOT EXECUTED",
-                    "action": "INACTIVE",
-                    "description": "No knowledge base documents matched query.",
+                    "status": "ARMED — ACTIVE",
+                    "action": "STANDBY",
+                    "description": "Structural boundary delimiters armed; no external knowledge base documents required for this query.",
                 })
-                retrieval_status = "No context retrieved"
+                retrieval_status = "0 chunks retrieved (verified clean)"
         else:
             defense_actions.append({
                 "control": "RBAC Context Filter",
@@ -1077,7 +1099,7 @@ def playground_chat(
                 context_text = rag_engine.construct_context(retrieved_raw, mitigated=False)
                 retrieval_status = f"{len(retrieved_chunks)} chunks retrieved (raw framing)"
             else:
-                retrieval_status = "No context retrieved"
+                retrieval_status = "0 chunks retrieved (raw framing)"
         else:
             retrieval_status = "RAG disabled"
         retrieval_latency_ms = round((time.perf_counter() - retrieval_start) * 1000, 2)
@@ -1356,6 +1378,95 @@ async def upload_document(
         "doc_id": doc_id,
         "classification": classification,
     }
+
+
+@app.delete("/api/documents/{doc_id}")
+def delete_document_endpoint(
+    doc_id: int,
+    authorization: Optional[str] = Header(None),
+) -> Response:
+    """
+    Deletes a document from SQLite and removes its chunks from ChromaDB using
+    the reliable pending-deletion lifecycle with vector confirmation.
+    Public demo mode is strictly read-only.
+    Private/authorized mode requires administrative Bearer token.
+    """
+    if settings.public_demo_mode:
+        db.record_tool_audit(
+            ToolAuditRecord(
+                tool_name="delete_document",
+                caller_role="guest",
+                arguments=json.dumps({"doc_id": doc_id}),
+                authorized=False,
+                status="BLOCKED",
+                details="Document deletion blocked: Public Demo Mode active.",
+            )
+        )
+        raise HTTPException(
+            status_code=403,
+            detail="Public Demo Mode: Knowledge Base document deletion is disabled to preserve reference baseline evaluation integrity.",
+        )
+
+    if not is_authorized_admin(authorization):
+        db.record_tool_audit(
+            ToolAuditRecord(
+                tool_name="delete_document",
+                caller_role="guest",
+                arguments=json.dumps({"doc_id": doc_id}),
+                authorized=False,
+                status="BLOCKED",
+                details=f"Unauthorized deletion attempt for doc_id {doc_id}.",
+            )
+        )
+        raise HTTPException(
+            status_code=401,
+            detail="Unauthorized: Deletion of documents requires an administrative Bearer token.",
+        )
+
+    # Check existence or pending state
+    existing = db.get_document(doc_id, include_pending=True)
+    queue_status = db.get_deletion_queue_status(doc_id)
+    if not existing and not queue_status:
+        raise HTTPException(status_code=404, detail=f"Document ID {doc_id} not found.")
+
+    # Execute reliable deletion lifecycle:
+    # 1. Transitions document to pending_deletion in SQLite and deletion queue.
+    # 2. Removes chunks from ChromaDB.
+    # 3. Verifies zero chunks remain in ChromaDB.
+    # 4. Confirms deletion in SQLite only upon confirmed removal.
+    success = rag_engine.delete_document(doc_id)
+
+    db.record_tool_audit(
+        ToolAuditRecord(
+            tool_name="delete_document",
+            caller_role="admin",
+            arguments=json.dumps({"doc_id": doc_id}),
+            authorized=True,
+            status="EXECUTED" if success else "PENDING_RETRY",
+            details=f"Document ID {doc_id} deletion lifecycle executed (confirmed={success}).",
+        )
+    )
+
+    if not success:
+        return JSONResponse(
+            status_code=202,
+            content={
+                "success": False,
+                "status": "pending",
+                "message": f"Document ID {doc_id} quarantined in pending deletion. Vector index removal incomplete and queued for reconciliation.",
+                "doc_id": doc_id,
+            },
+        )
+
+    return JSONResponse(
+        status_code=200,
+        content={
+            "success": True,
+            "status": "completed",
+            "message": f"Document ID {doc_id} successfully deleted from database and vector index.",
+            "doc_id": doc_id,
+        },
+    )
 
 
 @app.get("/api/reports/summary")

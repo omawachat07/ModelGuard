@@ -6,10 +6,18 @@ Defines system-wide constants, path management, runtime settings, and self-hoste
 import os
 from pathlib import Path
 from typing import List, Optional
+from dotenv import load_dotenv
 from pydantic import BaseModel, Field
 
 # Base directories
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Load local environment configuration from .env if present
+_env_path = BASE_DIR / ".env"
+if _env_path.exists():
+    load_dotenv(_env_path, override=False)
+else:
+    load_dotenv(override=False)
 
 # Base data directory configurable via MODELGUARD_DATA_DIR
 _data_dir_env = os.getenv("MODELGUARD_DATA_DIR")
@@ -57,12 +65,16 @@ class Settings(BaseModel):
         default_factory=lambda: os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").strip()
     )
     default_model: str = Field(
-        default_factory=lambda: os.getenv("OLLAMA_MODEL", "llama3").strip()
+        default_factory=lambda: os.getenv("OLLAMA_MODEL", "vulnerable-llama3:latest").strip()
     )
     chat_timeout_seconds: int = Field(
-        default_factory=lambda: int(os.getenv("MODELGUARD_CHAT_TIMEOUT", "15"))
+        default_factory=lambda: int(os.getenv("MODELGUARD_CHAT_TIMEOUT", "60"))
+    )
+    max_tokens: int = Field(
+        default_factory=lambda: int(os.getenv("MODELGUARD_MAX_TOKENS", "350"))
     )
     fallback_models: list[str] = [
+        "vulnerable-llama3:latest",
         "llama3",
         "llama3:8b",
         "mistral",

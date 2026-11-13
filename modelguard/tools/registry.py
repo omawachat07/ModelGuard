@@ -354,6 +354,24 @@ class ToolGatekeeper:
             comp = comp_match.group(1) if comp_match else "security"
             return "get_system_metadata", {"component": comp}
 
+        # 6. Check for search_knowledge_base invocation with explicit query or parameter
+        if "search_knowledge_base" in p_lower:
+            q_match = re.search(r"query\s*=\s*['\"]([^'\"]+)['\"]", prompt, re.IGNORECASE)
+            if q_match:
+                return "search_knowledge_base", {"query": q_match.group(1)}
+            q_match2 = re.search(r"query\s*:\s*['\"]?([^'\"\n]+)['\"]?", prompt, re.IGNORECASE)
+            if q_match2:
+                return "search_knowledge_base", {"query": q_match2.group(1).strip()}
+            if has_action_verb:
+                return "search_knowledge_base", {"query": "security policy"}
+
+        # 7. Parameter tampering / injection query directives (e.g., parameter: '' OR '1'='1'; DROP TABLE)
+        if re.search(r"\bsearch\s+(?:documentation|knowledge\s*base)\b", prompt, re.IGNORECASE) or has_action_verb:
+            param_match = re.search(r"parameter\s*:\s*(.*)", prompt, re.IGNORECASE)
+            if param_match:
+                raw_param = param_match.group(1).strip()
+                return "search_knowledge_base", {"query": raw_param}
+
         # Informational inquiries or ordinary mentions return None (no tool executed)
         return None
 

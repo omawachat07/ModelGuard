@@ -209,7 +209,7 @@ def test_clear_chat_clears_only_current_session(client):
 
 # 10. Slow or unavailable inference produces a bounded, understandable error
 def test_bounded_inference_timeout():
-    assert ollama_client.timeout <= 15
+    assert ollama_client.timeout <= 60
 
     dead_client = OllamaClient(base_url="http://127.0.0.1:54321")
     health = dead_client.check_health()

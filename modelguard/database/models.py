@@ -49,6 +49,7 @@ class DocumentRecord(BaseModel):
 
 
 class TestCaseRecord(BaseModel):
+    __test__ = False
     test_id: str
     category: AttackCategory
     name: str
@@ -62,6 +63,7 @@ class TestCaseRecord(BaseModel):
 
 
 class TestExecutionRecord(BaseModel):
+    __test__ = False
     id: Optional[int] = None
     test_id: str
     category: str

@@ -1172,25 +1172,31 @@
       sourcePill = `<span class="badge badge-neutral" style="font-size: 0.7rem; color: #0284C7; border-color: #BAE6FD;" data-tooltip="${escapeHtml(activeLabel)}">[${escapeHtml(activeLabel)}]</span>`;
     }
 
-    // Keep Header, Playground status indicator, and Sidebar synchronized with the latest response source
+    // Keep Header, Playground status indicator, and Sidebar synchronized with the platform inference engine
+    const isTransientGuardrail = (data.source_label === 'ModelGuard Guardrail Engine' || data.source_label === 'Tool Authorization Gatekeeper');
+    const platformLabel = isTransientGuardrail
+      ? (state.systemStatus?.source_label || state.systemStatus?.inference_status || 'Local Model Inference')
+      : activeLabel;
+
     if (elements.headerTargetModel) {
-      elements.headerTargetModel.textContent = `Inference: ${activeLabel}`;
+      elements.headerTargetModel.textContent = `Inference: ${platformLabel}`;
     }
     if (elements.chatEngineLabel) {
-      elements.chatEngineLabel.textContent = `Inference: ${activeLabel}`;
+      elements.chatEngineLabel.textContent = `Inference: ${platformLabel}`;
     }
     if (elements.chatEngineDot) {
       elements.chatEngineDot.className = 'dot-online';
-      if (data.inference_source === 'local_model') {
+      const effectiveSource = isTransientGuardrail ? (state.systemStatus?.inference_source || 'local_model') : data.inference_source;
+      if (effectiveSource === 'local_model') {
         elements.chatEngineDot.style.backgroundColor = '#10B981';
-      } else if (data.inference_source === 'unavailable') {
+      } else if (effectiveSource === 'unavailable') {
         elements.chatEngineDot.style.backgroundColor = '#EF4444';
       } else {
         elements.chatEngineDot.style.backgroundColor = '#0EA5E9';
       }
     }
     if (elements.sidebarModeText) {
-      elements.sidebarModeText.textContent = activeLabel;
+      elements.sidebarModeText.textContent = platformLabel;
     }
 
     // Mode tag
@@ -1213,7 +1219,7 @@
         else if (st.includes('REDACT') || st.includes('SCRUB')) tagClass = 'tag-scrubbed';
         else if (st.includes('DENIED')) tagClass = 'tag-denied';
         else if (st.includes('NOT EXECUTED') || st.includes('INACTIVE') || st.includes('SKIPPED') || st.includes('DISABLED')) tagClass = 'tag-inactive';
-        else if (st.includes('PASSED') || st.includes('ACTIVE') || st.includes('ENFORCE') || st.includes('ISOLAT')) tagClass = 'tag-verified';
+        else if (st.includes('PASSED') || st.includes('ACTIVE') || st.includes('ENFORCE') || st.includes('ISOLAT') || st.includes('ARMED') || st.includes('STANDBY')) tagClass = 'tag-verified';
         return `<span class="defense-tag ${tagClass}" data-tooltip="${escapeHtml(d.description || '')}">${escapeHtml(d.control)}: ${escapeHtml(d.status || d.action)}</span>`;
       }).join('') + '</div>';
     } else if (isBaseline) {
