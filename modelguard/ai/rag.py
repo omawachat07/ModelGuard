@@ -149,8 +149,13 @@ class RAGEngine:
             dists_list = results["distances"][0] if "distances" in results and results["distances"] else [0.0] * len(docs_list)
 
             query_words = set(re.findall(r"[a-z0-9_]{3,}", query.lower()))
-            # Common stop words to exclude from keyword boost
-            stop_words = {"the", "and", "for", "are", "from", "with", "that", "this", "what", "how", "all"}
+            # Standard stop words and common functional particles to isolate domain keywords
+            stop_words = {
+                "the", "and", "for", "are", "from", "with", "that", "this", "what", "how", "all",
+                "must", "not", "can", "will", "should", "could", "would", "does", "been", "have",
+                "has", "had", "was", "were", "even", "also", "into", "than", "then", "which", "who",
+                "when", "where", "why", "summarize", "about",
+            }
             query_keywords = query_words - stop_words
 
             scored_items = []
