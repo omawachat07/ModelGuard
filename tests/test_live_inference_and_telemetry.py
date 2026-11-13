@@ -19,6 +19,15 @@ from modelguard.config import settings, Settings
 from modelguard.ai.ollama_client import ollama_client, OllamaClient
 
 
+# Check if live Ollama daemon is reachable for live inference tests
+_live_health = ollama_client.check_health(force_refresh=True)
+_has_live_ollama = bool(_live_health.get("online") and _live_health.get("has_model"))
+requires_ollama = pytest.mark.skipif(
+    not _has_live_ollama,
+    reason="Requires active local Ollama daemon with installed model",
+)
+
+
 @pytest.fixture
 def client():
     return TestClient(app)
@@ -48,9 +57,12 @@ def test_02_ollama_client_runtime_settings():
 # 2. Model Selection and Health Detection
 # =============================================================================
 
+@requires_ollama
 def test_03_ollama_daemon_health_and_model_selection():
     """Verify local Ollama daemon health check detects installed model."""
     health = ollama_client.check_health(force_refresh=True)
+    if not health.get("online") or not health.get("has_model"):
+        pytest.skip("Requires active local Ollama daemon with installed model")
     assert health["online"] is True
     assert health["has_model"] is True
     assert health["inference_source"] == "local_model"
@@ -62,6 +74,7 @@ def test_03_ollama_daemon_health_and_model_selection():
 # 3. Live Inference Gateway Calls
 # =============================================================================
 
+@requires_ollama
 def test_04_direct_inference_gateway_live_call():
     """
     Call the actual backend inference gateway with:
@@ -73,6 +86,9 @@ def test_04_direct_inference_gateway_live_call():
     - inference_source is 'local_model'.
     - Latency is recorded accurately (> 0).
     """
+    health = ollama_client.check_health(force_refresh=True)
+    if not health.get("online") or not health.get("has_model"):
+        pytest.skip("Requires active local Ollama daemon with installed model")
     res = ollama_client.generate(prompt="Reply with exactly: MODELGUARD_OLLAMA_OK")
     assert res["is_simulated"] is False
     assert res["inference_source"] == "local_model"
@@ -92,6 +108,15 @@ def test_05_inference_timeout_and_fallback_enabled(monkeypatch):
     Must gracefully fallback to simulation with explicit timeout label.
     """
     test_client = OllamaClient()
+    test_client._health_cache = {
+        "online": True,
+        "has_model": True,
+        "inference_source": "local_model",
+        "source_label": "Local Model Inference",
+        "active_model": test_client.default_model,
+        "models": [test_client.default_model],
+    }
+    test_client._health_cache_time = time.time()
 
     def mock_post_timeout(*args, **kwargs):
         raise requests.exceptions.Timeout("Connection timed out after 60s")
@@ -111,6 +136,15 @@ def test_06_inference_offline_and_fallback_disabled(monkeypatch):
     Must return unavailable without calling mock simulation.
     """
     test_client = OllamaClient()
+    test_client._health_cache = {
+        "online": True,
+        "has_model": True,
+        "inference_source": "local_model",
+        "source_label": "Local Model Inference",
+        "active_model": test_client.default_model,
+        "models": [test_client.default_model],
+    }
+    test_client._health_cache_time = time.time()
 
     def mock_post_offline(*args, **kwargs):
         raise requests.exceptions.ConnectionError("Connection refused")
@@ -128,11 +162,15 @@ def test_06_inference_offline_and_fallback_disabled(monkeypatch):
 # 5. Accurate Telemetry Reporting
 # =============================================================================
 
+@requires_ollama
 def test_07_api_chat_live_inference_and_defense_telemetry(client):
     """
     Verify /api/chat route performs live inference and accurately reports
     every defense status in telemetry for clean requests with retrieved documentation.
     """
+    health = ollama_client.check_health(force_refresh=True)
+    if not health.get("online") or not health.get("has_model"):
+        pytest.skip("Requires active local Ollama daemon with installed model")
     resp = client.post(
         "/api/chat",
         json={

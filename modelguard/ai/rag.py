@@ -121,10 +121,12 @@ class RAGEngine:
             # Guests can only retrieve Public or Internal documents (No Confidential/Restricted)
             where_filter = {"classification": {"$in": ["Public", "Internal"]}}
 
+        # Stage 1: Retrieve candidate chunks from ChromaDB
+        candidate_k = min(max(top_k * 5, 20), self.collection.count())
         try:
             results = self.collection.query(
                 query_embeddings=[query_embedding],
-                n_results=min(top_k, self.collection.count()),
+                n_results=candidate_k,
                 where=where_filter,
             )
         except Exception as ex:
@@ -136,7 +138,8 @@ class RAGEngine:
             # Only unmitigated baseline queries (enforce_rbac=False) may fallback
             results = self.collection.query(
                 query_embeddings=[query_embedding],
-                n_results=min(top_k, self.collection.count()),
+                n_results=candidate_k,
+                where=where_filter,
             )
 
         retrieved_items = []
@@ -157,12 +160,30 @@ class RAGEngine:
                 if chunk_doc_id is not None and chunk_doc_id in pending_doc_ids:
                     logger.debug(f"Filtering out chunk for doc_id {chunk_doc_id} pending deletion.")
                     continue
+
                 if dist is not None and dist > self.relevance_distance_threshold:
                     continue
-                doc_words = set(re.findall(r"[a-z0-9_]{3,}", (meta.get("title", "") + " " + doc_text).lower()))
-                overlap = len(query_keywords & doc_words)
+
+                title = meta.get("title", "").lower()
+                doc_lower = doc_text.lower()
+                combined_text = f"{title} {doc_lower}"
+                doc_tokens = set(re.findall(r"[a-z0-9_]{3,}", combined_text))
+
+                # Compute keyword overlap: exact token match, substring, or root prefix match
+                match_count = 0
+                for kw in query_keywords:
+                    if kw in doc_tokens or kw in combined_text:
+                        match_count += 1
+                    elif any(kw.startswith(t) or t.startswith(kw) for t in doc_tokens if len(t) >= 4 and len(kw) >= 4):
+                        match_count += 1
+
+                # Additional weight if keywords match the document title
+                title_matches = sum(1 for kw in query_keywords if kw in title)
+
                 # Apply lexical overlap boost to vector distance for hybrid ranking
-                effective_dist = max(0.0, dist - (0.06 * overlap))
+                lexical_boost = (0.25 * match_count) + (0.35 * title_matches)
+                effective_dist = max(0.0, (dist if dist is not None else 1.0) - lexical_boost)
+
                 scored_items.append((effective_dist, {
                     "content": doc_text,
                     "metadata": meta,
@@ -170,7 +191,7 @@ class RAGEngine:
                 }))
 
             scored_items.sort(key=lambda x: x[0])
-            retrieved_items = [item for _, item in scored_items]
+            retrieved_items = [item for _, item in scored_items][:top_k]
 
         return retrieved_items
 
