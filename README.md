@@ -1,4 +1,10 @@
-# ModelGuard: AI Application Security & Red Teaming Platform
+<p align="center">
+  <img src="web/assets/logo.svg" alt="ModelGuard logo" width="220">
+</p>
+
+# ModelGuard — AI Application Security
+
+**ModelGuard** — A security testing workbench for evaluating LLM-powered applications, retrieval pipelines, and tool-enabled agents against common application security risks.
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.14-blue.svg)
