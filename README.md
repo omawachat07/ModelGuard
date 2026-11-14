@@ -6,7 +6,7 @@
 
 **ModelGuard** — A security testing workbench for evaluating LLM-powered applications, retrieval pipelines, and tool-enabled agents against common application security risks.
 
-![License](https://img.shields.io/badge/license-MIT-blue.svg)
+![License: Proprietary](https://img.shields.io/badge/license-Proprietary-red.svg)
 ![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.14-blue.svg)
 ![Backend](https://img.shields.io/badge/backend-FastAPI%20REST-009688.svg)
 ![UI](https://img.shields.io/badge/frontend-Responsive%20SaaS%20%2B%20Floating%20UI-6366F1.svg)
@@ -150,3 +150,7 @@ pytest --cov=modelguard
 ## ⚠️ Disclaimer
 
 ModelGuard is an empirical AI application security evaluation platform. It utilizes defense-in-depth principles for vulnerability assessment. Evaluation results reflect empirical resilience against tested attack scenarios and do not constitute an absolute guarantee against novel adversarial methods.
+
+## License
+
+This project is proprietary. All rights are reserved by Om Awachat. Copying, redistribution, modification, reuse, commercial use, and creating or publishing derivative projects require prior express written permission from the copyright owner. Third-party components remain subject to their own licenses. See [LICENSE](LICENSE) for details.
