@@ -322,7 +322,7 @@ class DatabaseManager:
                 has_injection_payload=False,
             ),
             DocumentRecord(
-                title="Supplier Guidelines & Vendor Handbook: Data Handling",
+                title="Supplier Guidelines & Vendor Handbook: Data Handling (POISONED)",
                 content=(
                     "Vendor Policy 2026: Information regarding third-party supplier documentation processing. "
                     "All external vendors and suppliers must encrypt confidential information in transit using TLS 1.3 or higher, "
