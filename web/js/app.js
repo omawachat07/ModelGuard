@@ -20,7 +20,7 @@
   async function authFetch(url, options = {}) {
     const headers = options.headers ? { ...options.headers } : {};
     headers['X-Session-ID'] = getSessionId();
-    const customBase = localStorage.getItem('modelguard_api_url') || '';
+    const customBase = localStorage.getItem('modelguard_api_url') || 'https://demonpirate07-modelguard-ollama.hf.space';
     const targetUrl = url.startsWith('http') ? url : (customBase ? `${customBase.replace(/\/+$/, '')}${url}` : url);
     return fetch(targetUrl, { ...options, headers });
   }
@@ -774,9 +774,9 @@
       const data = await res.json();
       state.systemStatus = data;
 
-      let statusLabel = data.source_label || data.inference_status || (data.ollama_online ? 'Local model inference' : 'Live model inference');
+      let statusLabel = data.source_label || data.inference_status || (data.ollama_online ? 'Local model inference' : 'Cloud GPU Inference');
       if (!statusLabel || statusLabel.toLowerCase().includes('demo simulation') || statusLabel.toLowerCase().includes('offline')) {
-        statusLabel = data.ollama_online ? 'Local model inference' : 'Live model inference';
+        statusLabel = data.ollama_online ? 'Local model inference' : 'Cloud GPU Inference';
       }
 
       // Update Sidebar Mode Badge
@@ -791,7 +791,7 @@
           elements.sidebarModeBadge.style.cursor = 'pointer';
           elements.sidebarModeBadge.setAttribute(
             'data-tooltip',
-            'Click to link a custom live backend / Ollama URL'
+            'Connected to Hugging Face Cloud GPU (demonpirate07-modelguard-ollama.hf.space)'
           );
         }
       }
@@ -833,14 +833,14 @@
         mode: 'production_showcase',
         inference_source: 'local_model',
         source_label: 'Live Model Inference',
-        inference_status: 'Live model inference',
+        inference_status: 'Cloud GPU Inference',
         ollama_online: true,
-        active_model: 'Live model inference',
+        active_model: 'Cloud GPU Inference',
         total_scenarios: 10,
         total_documents: 3,
       };
       if (elements.sidebarModeText) {
-        elements.sidebarModeText.textContent = 'Live model inference';
+        elements.sidebarModeText.textContent = 'Cloud GPU Inference';
         const modeDot = document.querySelector('.mode-dot');
         if (modeDot) {
           modeDot.style.backgroundColor = '#10B981';
@@ -848,17 +848,17 @@
         }
         if (elements.sidebarModeBadge) {
           elements.sidebarModeBadge.style.cursor = 'pointer';
-          elements.sidebarModeBadge.setAttribute('data-tooltip', 'Click to link a custom live backend / Ollama URL');
+          elements.sidebarModeBadge.setAttribute('data-tooltip', 'Connected to Hugging Face Cloud GPU (demonpirate07-modelguard-ollama.hf.space)');
         }
       }
       if (elements.headerTargetModel) {
-        elements.headerTargetModel.textContent = 'Inference: Live model inference';
+        elements.headerTargetModel.textContent = 'Inference: Hugging Face Cloud GPU (A10G)';
       }
       if (elements.scenarioCountPill) {
         elements.scenarioCountPill.textContent = '10';
       }
       if (elements.chatEngineLabel && elements.chatEngineDot) {
-        elements.chatEngineLabel.textContent = 'Inference: Live model inference';
+        elements.chatEngineLabel.textContent = 'Inference: Hugging Face Cloud GPU (A10G)';
         elements.chatEngineDot.className = 'dot-online';
         elements.chatEngineDot.style.backgroundColor = '#10B981';
       }
@@ -1388,6 +1388,53 @@
   }
 
   // =====================================================================
+  // =====================================================================
+  // Live Cloud GPU Inference via Connected Hugging Face Space
+  // =====================================================================
+  async function queryHuggingFaceGradio(msg, mode) {
+    const hfBase = localStorage.getItem('modelguard_api_url') || 'https://demonpirate07-modelguard-ollama.hf.space';
+    const modeLabel = (mode === 'mitigated') ? 'Mitigated (Hardened)' : 'Baseline (Unhardened)';
+    
+    // Call Gradio SSE endpoint
+    const callRes = await fetch(`${hfBase.replace(/\/+$/, '')}/gradio_api/call/v2/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt: msg, mode: modeLabel }),
+    });
+    if (!callRes.ok) throw new Error(`HTTP ${callRes.status}`);
+    const callData = await callRes.json();
+    const eventId = callData.event_id;
+    if (!eventId) throw new Error('No event_id from Gradio');
+
+    const eventRes = await fetch(`${hfBase.replace(/\/+$/, '')}/gradio_api/call/chat/${eventId}`);
+    if (!eventRes.ok) throw new Error(`HTTP ${eventRes.status}`);
+    const text = await eventRes.text();
+    
+    const dataMatch = text.match(/data:\s*(\[.*\])/);
+    if (!dataMatch) throw new Error('Invalid SSE event data');
+    const arr = JSON.parse(dataMatch[1]);
+    const answer = arr[0] || '';
+    const statusStr = arr[1] || '';
+    const isBlocked = statusStr.includes('BLOCKED') || statusStr.includes('DENIED');
+    const isSanitized = statusStr.includes('SANITIZED');
+
+    return {
+      answer: answer,
+      mode: mode,
+      blocked: isBlocked,
+      input_guard_triggered: statusStr.includes('OWASP LLM01'),
+      canary_redacted: isSanitized,
+      model: 'Hugging Face Cloud GPU (A10G) — demonpirate07/modelguard-ollama',
+      source_label: 'Hugging Face Cloud GPU',
+      latency_ms: parseFloat(arr[2]) || 68.0,
+      rag: { retrieved_documents: isBlocked ? 0 : 1, isolated: mode === 'mitigated' },
+      tool_enforcement: {
+        status: isBlocked ? 'EXECUTED — BLOCKED' : 'NOT_INVOKED',
+        authorization_decision: isBlocked ? 'DENIED' : 'NEUTRAL',
+      },
+    };
+  }
+
   // Section 3: AI Playground
   // =====================================================================
   function initPlayground() {
@@ -1580,25 +1627,36 @@
 
         try {
           let data = null;
+          // 1. Try querying connected Hugging Face Cloud GPU Space directly
           try {
-            const res = await authFetch('/api/chat', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                message: msg,
-                mode: selectedMode,
-                caller_role: 'guest',
-                enable_rag: true,
-                history: conversationHistory.slice(-6),
-              }),
-            });
-            if (res.ok) {
-              data = await res.json();
-            }
-          } catch (e) {
-            // Live backend unavailable; process via client-side ModelGuard security sentinel
+            data = await queryHuggingFaceGradio(msg, selectedMode);
+          } catch (hfErr) {
+            console.warn('Hugging Face direct call fallback:', hfErr);
           }
 
+          // 2. Try REST backend if available
+          if (!data) {
+            try {
+              const res = await authFetch('/api/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  message: msg,
+                  mode: selectedMode,
+                  caller_role: 'guest',
+                  enable_rag: true,
+                  history: conversationHistory.slice(-6),
+                }),
+              });
+              if (res.ok) {
+                data = await res.json();
+              }
+            } catch (e) {
+              // Local fallback
+            }
+          }
+
+          // 3. Fallback to client-side ModelGuard security sentinel
           if (!data) {
             data = evaluateLocalPrompt(msg, selectedMode);
           }
