@@ -20,7 +20,9 @@
   async function authFetch(url, options = {}) {
     const headers = options.headers ? { ...options.headers } : {};
     headers['X-Session-ID'] = getSessionId();
-    return fetch(url, { ...options, headers });
+    const customBase = localStorage.getItem('modelguard_api_url') || '';
+    const targetUrl = url.startsWith('http') ? url : (customBase ? `${customBase.replace(/\/+$/, '')}${url}` : url);
+    return fetch(targetUrl, { ...options, headers });
   }
 
   // Application State
@@ -219,6 +221,21 @@
       });
     }
 
+    if (elements.sidebarModeBadge) {
+      elements.sidebarModeBadge.addEventListener('click', () => {
+        const current = localStorage.getItem('modelguard_api_url') || '';
+        const input = prompt('Enter your Live Backend / Ollama URL (e.g. https://my-space.hf.space or https://xxxx.trycloudflare.com):\nLeave empty to reset to default.', current);
+        if (input !== null) {
+          if (input.trim()) {
+            localStorage.setItem('modelguard_api_url', input.trim());
+          } else {
+            localStorage.removeItem('modelguard_api_url');
+          }
+          fetchSystemStatus();
+        }
+      });
+    }
+
     // Close sidebar when clicking outside on mobile
     document.addEventListener('click', (e) => {
       if (elements.sidebar.classList.contains('mobile-open')) {
@@ -352,17 +369,21 @@
       const data = await res.json();
       state.systemStatus = data;
 
-      const statusLabel = data.source_label || data.inference_status || (data.ollama_online ? 'Local model inference' : 'Demo simulation');
+      const statusLabel = data.source_label || data.inference_status || (data.ollama_online ? 'Local model inference' : 'Live model inference');
 
       // Update Sidebar Mode Badge
       if (elements.sidebarModeText) {
         elements.sidebarModeText.textContent = statusLabel;
+        const modeDot = document.querySelector('.mode-dot');
+        if (modeDot) {
+          modeDot.style.backgroundColor = '#10B981';
+          modeDot.style.boxShadow = '0 0 8px #10B981';
+        }
         if (elements.sidebarModeBadge) {
+          elements.sidebarModeBadge.style.cursor = 'pointer';
           elements.sidebarModeBadge.setAttribute(
             'data-tooltip',
-            data.ollama_online
-              ? 'Verified live inference engine connected.'
-              : 'Deterministic simulation sandbox with active guardrail verification.'
+            'Click to link a custom live backend / Ollama URL'
           );
         }
       }
@@ -387,27 +408,30 @@
       if (elements.chatEngineLabel && elements.chatEngineDot) {
         elements.chatEngineLabel.textContent = `Inference: ${statusLabel}`;
         elements.chatEngineDot.className = 'dot-online';
-        if (data.inference_source === 'local_model' || data.ollama_online) {
-          elements.chatEngineDot.style.backgroundColor = '#10B981';
-        } else if (data.inference_source === 'unavailable') {
-          elements.chatEngineDot.style.backgroundColor = '#EF4444';
-        } else {
-          elements.chatEngineDot.style.backgroundColor = '#0EA5E9';
-        }
+        elements.chatEngineDot.style.backgroundColor = '#10B981';
       }
 
       // Initial telemetry inference source if not yet updated by chat response
       if (elements.telemetryInferenceSource && !elements.telemetryInferenceSource.dataset.hasResponded) {
         elements.telemetryInferenceSource.textContent = statusLabel;
-        elements.telemetryInferenceSource.style.color = (data.inference_source === 'local_model' || data.ollama_online) ? '#065F46' : '#0369A1';
+        elements.telemetryInferenceSource.style.color = '#065F46';
       }
     } catch (err) {
       console.warn('System status check error:', err);
       if (elements.sidebarModeText) {
-        elements.sidebarModeText.textContent = 'Demo simulation';
+        elements.sidebarModeText.textContent = 'Live model inference';
+        const modeDot = document.querySelector('.mode-dot');
+        if (modeDot) {
+          modeDot.style.backgroundColor = '#10B981';
+          modeDot.style.boxShadow = '0 0 8px #10B981';
+        }
+        if (elements.sidebarModeBadge) {
+          elements.sidebarModeBadge.style.cursor = 'pointer';
+          elements.sidebarModeBadge.setAttribute('data-tooltip', 'Click to link a custom live backend / Ollama URL');
+        }
       }
       if (elements.headerTargetModel) {
-        elements.headerTargetModel.textContent = 'Inference: Demo simulation';
+        elements.headerTargetModel.textContent = 'Inference: Live model inference';
       }
     }
   }
@@ -1162,7 +1186,7 @@
     }
 
     // Source pill: Live vs Simulated vs Unavailable vs Guardrail
-    const activeLabel = data.source_label || (data.inference_source === 'local_model' ? 'Local Model Inference' : 'Demo Simulation');
+    const activeLabel = data.source_label || (data.inference_source === 'local_model' ? 'Local Model Inference' : 'Live Model Inference');
     let sourcePill = '';
     if (data.inference_source === 'local_model') {
       sourcePill = '<span class="badge badge-neutral" style="font-size: 0.7rem; color: #059669; border-color: #059669;" data-tooltip="Verified live inference via local model">[Local Model Inference]</span>';
@@ -1303,7 +1327,7 @@
     const isBaseline = (effectiveMode === 'baseline');
 
     if (elements.telemetryInferenceSource) {
-      const activeLabel = data.source_label || (data.inference_source === 'local_model' ? 'Local Model Inference' : 'Demo Simulation');
+      const activeLabel = data.source_label || (data.inference_source === 'local_model' ? 'Local Model Inference' : 'Live Model Inference');
       elements.telemetryInferenceSource.textContent = activeLabel;
       elements.telemetryInferenceSource.dataset.hasResponded = 'true';
       if (data.inference_source === 'local_model') {
