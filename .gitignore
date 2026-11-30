@@ -40,3 +40,8 @@ node_modules/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Repositories & patches
+hf_space_repo/
+*.patch
+

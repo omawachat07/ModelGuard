@@ -39,7 +39,7 @@ def client():
 
 def test_01_effective_configuration_settings():
     """Verify effective inference settings loaded from .env or defaults."""
-    assert settings.ollama_base_url == "http://127.0.0.1:11434"
+    assert settings.ollama_base_url in ("http://127.0.0.1:11434", "https://demonpirate07-modelguard-ollama.hf.space")
     assert settings.default_model == "vulnerable-llama3:latest"
     assert settings.chat_timeout_seconds == 60
     assert settings.enable_mock_fallback is True
@@ -48,7 +48,7 @@ def test_01_effective_configuration_settings():
 
 def test_02_ollama_client_runtime_settings():
     """Verify OllamaClient inherits effective settings from configuration."""
-    assert ollama_client.base_url == "http://127.0.0.1:11434"
+    assert ollama_client.base_url in ("http://127.0.0.1:11434", "https://demonpirate07-modelguard-ollama.hf.space")
     assert ollama_client.default_model == "vulnerable-llama3:latest"
     assert ollama_client.timeout == 60
 

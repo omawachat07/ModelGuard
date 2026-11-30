@@ -132,6 +132,7 @@ class OllamaClient:
                     "prompt": constructed_prompt,
                     "system": full_system,
                     "stream": False,
+                    "mode": mode,
                     "options": {
                         "temperature": temperature,
                         "num_predict": settings.max_tokens,  # Configurable token generation length (default 350)
